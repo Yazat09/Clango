@@ -78,8 +78,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "microphone_index": None,
     "sample_rate": 16000,
     "audio_timeout_sec": 120,
-    "live_chunk_sec": 5.5,
+    "live_chunk_sec": 6.0,
     "silence_threshold": 0.004,
+    "rate_limit_safe_v1": True,
     # Visuals & Triggers
     "visual_triggers_enabled": True,
     "visual_auto_export_png": True,
@@ -174,6 +175,15 @@ class ConfigStore:
             "distil-whisper-large-v3-en", "whisper-large-v3-distil"
         ):
             merged["transcription_model"] = "whisper-large-v3-turbo"
+        # One-time migration: old installs saved live_typing_while_holding=True / tiny chunk interval,
+        # which caused heavy Groq 429 rate-limit errors. Switch to 1-request-per-dictation safely.
+        if isinstance(loaded, dict) and not loaded.get("rate_limit_safe_v1", False):
+            merged["live_typing_while_holding"] = False
+            merged["rate_limit_safe_v1"] = True
+        try:
+            merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
+        except Exception:
+            merged["live_chunk_sec"] = 6.0
         return merged
 
     def save_config(self) -> None:

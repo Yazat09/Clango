@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from typing import Any
 
@@ -92,14 +93,71 @@ def _friendly_http_error(exc: Exception, base_url: str) -> str:
     return str(exc)
 
 
-def _format_retry_after(raw: str | None) -> str:
+_RL_LOCK = threading.Lock()
+_RATE_LIMIT_UNTIL: dict[str, float] = {}
+
+
+def _parse_duration_sec(raw: str | None) -> float | None:
+    """Parse Retry-After or Groq x-ratelimit-reset-* values ('125', '45s', '1m12s', '2h3m')."""
     if not raw:
-        return ""
+        return None
+    s = str(raw).strip().lower()
+    if not s:
+        return None
     try:
-        secs = float(str(raw).strip())
+        val = float(s)
+        return val if val >= 0 else None
     except Exception:
-        return ""
-    if secs <= 0:
+        pass
+    total = 0.0
+    matched = False
+    for num, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(ms|h|m|s)", s):
+        matched = True
+        v = float(num)
+        if unit == "ms":
+            total += v / 1000.0
+        elif unit == "h":
+            total += v * 3600.0
+        elif unit == "m":
+            total += v * 60.0
+        elif unit == "s":
+            total += v
+    return total if matched else None
+
+
+def _extract_retry_seconds(resp: requests.Response) -> float | None:
+    for hdr in ("retry-after", "x-ratelimit-reset-requests", "x-ratelimit-reset-audio-seconds", "x-ratelimit-reset-tokens"):
+        val = _parse_duration_sec(resp.headers.get(hdr))
+        if val is not None and val > 0:
+            return val
+    return None
+
+
+def _mark_rate_limited(model: str, retry_secs: float | None) -> None:
+    wait_s = max(5.0, min(600.0, float(retry_secs) if retry_secs is not None else 20.0))
+    with _RL_LOCK:
+        _RATE_LIMIT_UNTIL[model.lower()] = time.monotonic() + wait_s
+
+
+def _cooldown_remaining(model: str) -> float:
+    with _RL_LOCK:
+        until = _RATE_LIMIT_UNTIL.get(model.lower(), 0.0)
+        rem = until - time.monotonic()
+        if rem <= 0:
+            _RATE_LIMIT_UNTIL.pop(model.lower(), None)
+            return 0.0
+        return rem
+
+
+def _order_by_cooldown(models: list[str]) -> list[str]:
+    ready = [m for m in models if _cooldown_remaining(m) <= 0]
+    cooling = sorted([m for m in models if _cooldown_remaining(m) > 0], key=_cooldown_remaining)
+    return ready + cooling
+
+
+def _format_retry_after(raw: str | None) -> str:
+    secs = _parse_duration_sec(raw)
+    if secs is None or secs <= 0:
         return ""
     if secs >= 90:
         mins = int(secs // 60)
@@ -109,7 +167,7 @@ def _format_retry_after(raw: str | None) -> str:
 
 
 def _format_429_error(resp: requests.Response, model: str = "") -> str:
-    """Extract Groq/OpenAI's exact 429 reason and Retry-After duration."""
+    """Extract Groq/OpenAI's exact 429 reason and Retry-After / reset duration."""
     detail = ""
     try:
         data = resp.json()
@@ -118,7 +176,8 @@ def _format_429_error(resp: requests.Response, model: str = "") -> str:
             detail = err.get("message", str(err)) if isinstance(err, dict) else str(err)
     except Exception:
         detail = (resp.text or "").strip()[:220]
-    retry_hint = _format_retry_after(resp.headers.get("retry-after"))
+    reset_secs = _extract_retry_seconds(resp)
+    retry_hint = _format_retry_after(str(reset_secs) if reset_secs is not None else None)
     parts = ["Rate limit reached (429)"]
     if model:
         parts[0] += f" on {model}"
@@ -210,6 +269,15 @@ def transcribe_audio(
         for alt in ("whisper-large-v3-turbo", "whisper-large-v3"):
             if alt not in models_to_try:
                 models_to_try.append(alt)
+    models_to_try = _order_by_cooldown(models_to_try)
+
+    # If every Whisper model is actively cooling down from a 429, fail fast without hammering Groq.
+    if models_to_try and all(_cooldown_remaining(m) > 0 for m in models_to_try):
+        soonest = min(_cooldown_remaining(m) for m in models_to_try)
+        raise ProviderError(
+            f"All speech models are cooling down from Groq rate limits (429). "
+            f"{_format_retry_after(str(soonest))}"
+        )
 
     last_err: Exception | None = None
     dynamic_tried = False
@@ -237,17 +305,14 @@ def transcribe_audio(
                             models_to_try.append(live)
                     break  # Immediately try next active Whisper fallback model
                 if resp.status_code == 429:
-                    raw_retry = resp.headers.get("retry-after")
-                    try:
-                        retry_secs = float(raw_retry) if raw_retry is not None else 1.0
-                    except Exception:
-                        retry_secs = 1.0
+                    retry_secs = _extract_retry_seconds(resp)
                     last_err = ProviderError(_format_429_error(resp, attempt_model))
-                    # Retry the same model once only for brief per-minute blips (<= 4s).
-                    if retry == 0 and retry_secs <= 4.0:
+                    # Retry the same model once ONLY for very brief per-minute blips (<= 2.5s).
+                    if retry == 0 and retry_secs is not None and retry_secs <= 2.5:
                         time.sleep(max(0.5, retry_secs))
                         continue
-                    break  # Try alternate Whisper model bucket (e.g. turbo <-> large-v3)
+                    _mark_rate_limited(attempt_model, retry_secs)
+                    break  # Immediately switch to alternate Whisper model bucket
                 _check_response(resp)
                 payload = resp.json()
                 text = str(payload.get("text", "")).strip()
@@ -607,6 +672,14 @@ def chat_completion(
         for alt in ("llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"):
             if alt not in models_to_try:
                 models_to_try.append(alt)
+    models_to_try = _order_by_cooldown(models_to_try)
+
+    if models_to_try and all(_cooldown_remaining(m) > 0 for m in models_to_try):
+        soonest = min(_cooldown_remaining(m) for m in models_to_try)
+        raise ProviderError(
+            f"All cleanup models are cooling down from Groq rate limits (429). "
+            f"{_format_retry_after(str(soonest))}"
+        )
 
     url = f"{base_url}/chat/completions"
     last_err: Exception | None = None
@@ -634,6 +707,7 @@ def chat_completion(
                         models_to_try.append(live)
                 continue
             if resp.status_code == 429:
+                _mark_rate_limited(attempt_model, _extract_retry_seconds(resp))
                 last_err = ProviderError(_format_429_error(resp, attempt_model))
                 continue  # Fall back to next chat model bucket on Groq
             _check_response(resp)

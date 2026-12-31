@@ -82,7 +82,7 @@ class SetupWizard(tk.Toplevel):
         self.toggle_var = tk.StringVar(value=str(store.get("shortcut_toggle", "Ctrl+Alt+Space")))
         self.devices = list_input_devices()
         self.mic_var = tk.StringVar(value=str(store.get("microphone_name", "System Default")))
-        self.live_typing_var = tk.BooleanVar(value=bool(store.get("live_typing_while_holding", True)))
+        self.live_typing_var = tk.BooleanVar(value=bool(store.get("live_typing_while_holding", False)))
         self.preserve_clip_var = tk.BooleanVar(value=bool(store.get("preserve_clipboard", True)))
 
         # Configure dark ttk Combobox style

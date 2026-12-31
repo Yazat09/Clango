@@ -420,11 +420,11 @@ class ClangoBridge:
             self._tray.set_recording(True)
         self._set_status("Edit Mode — listening..." if self._edit_sel else "Listening...", "listening", "Listening")
 
-        if mode == "hold" and bool(self._store.get("live_typing_while_holding", True)) and not self._edit_sel:
+        if mode == "hold" and bool(self._store.get("live_typing_while_holding", False)) and not self._edit_sel:
             threading.Thread(target=self._live_worker, daemon=True).start()
 
     def _live_worker(self) -> None:
-        interval = max(4.0, float(self._store.get("live_chunk_sec", 5.5)))
+        interval = max(6.0, float(self._store.get("live_chunk_sec", 6.0)))
         hint = ", ".join(self._store.vocab_terms()[:40])
         last_dur = 0.0
         while not self._live_stop.wait(interval):
@@ -432,7 +432,7 @@ class ClangoBridge:
                 break
             wav, dur, peak = self._recorder.get_snapshot_wav()
             # Avoid spamming Whisper (prevents 429 rate limits & incomplete fragment hallucinations)
-            if dur < 1.8 or (dur - last_dur) < 1.8 or peak < float(self._store.get("silence_threshold", 0.004)):
+            if dur < 2.2 or (dur - last_dur) < 3.0 or peak < float(self._store.get("silence_threshold", 0.004)):
                 continue
             last_dur = dur
             try:
