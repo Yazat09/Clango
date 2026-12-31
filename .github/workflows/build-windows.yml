@@ -1,0 +1,96 @@
+name: Build Clango v1.0 Windows Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "Windows/requirements.txt"
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r Windows/requirements.txt pyinstaller
+
+      - name: Generate icon assets
+        run: |
+          python Windows/generate_assets.py
+
+      - name: Build Clango.exe (v1.0.0)
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name Clango `
+            --icon "assets\clango.ico" `
+            --add-data "Resources;Resources" `
+            --add-data "assets;assets" `
+            --add-data "Windows\ui;Windows\ui" `
+            --paths "Windows" `
+            --hidden-import "pystray._win32" `
+            --hidden-import "sounddevice" `
+            --hidden-import "certifi" `
+            --hidden-import "webview.platforms.edgechromium" `
+            --hidden-import "clr_loader" `
+            --hidden-import "tkinter" `
+            --distpath "dist" `
+            Windows\app.py
+
+      - name: Compile native uninstaller (Uninstall Clango.exe)
+        run: |
+          New-Item -ItemType Directory -Force -Path "build" | Out-Null
+          $CscExe = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $CscExe /nologo /target:winexe /optimize+ /platform:anycpu `
+            /win32icon:"assets\clango.ico" `
+            /out:"build\Uninstall Clango.exe" `
+            /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `
+            "Windows\uninstaller.cs"
+
+      - name: Build ClangoSetup.exe (single-file installer)
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name ClangoSetup `
+            --icon "assets\clango.ico" `
+            --add-data "assets;assets" `
+            --add-data "Windows\ui;Windows\ui" `
+            --add-data "dist\Clango.exe;payload" `
+            --add-data "build\Uninstall Clango.exe;payload" `
+            --paths "Windows" `
+            --hidden-import "webview.platforms.edgechromium" `
+            --hidden-import "clr_loader" `
+            --hidden-import "certifi" `
+            --distpath "dist" `
+            Windows\installer.py
+
+      - name: Upload Clango v1.0 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clango-v1.0-Windows
+          path: |
+            dist/Clango.exe
+            dist/ClangoSetup.exe
+          retention-days: 30
+
+      - name: Publish GitHub Release (on tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Clango.exe
+            dist/ClangoSetup.exe
+          generate_release_notes: true

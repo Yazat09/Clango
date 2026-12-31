@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Setup - Clango v1.0.0</title>
+<style>
+  :root {
+    --side-bg: #081214;
+    --main-bg: #0F171C;
+    --panel: #152026;
+    --border: #25343E;
+    --accent: #10B981;
+    --accent-bright: #34D399;
+    --accent-tint: rgba(16, 185, 129, 0.14);
+    --text: #F1F6F9;
+    --sec: #A8BDC9;
+    --muted: #768B97;
+    --danger: #F87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--main-bg); color: var(--text);
+    font-size: 13px;
+  }
+  .wizard { display: grid; grid-template-columns: 214px 1fr; grid-template-rows: 1fr 54px; height: 100vh; }
+
+  /* Authentic Left Windows Setup Sidebar */
+  .sidebar {
+    grid-row: 1; grid-column: 1;
+    background: linear-gradient(180deg, #071917 0%, #071216 65%, #060D11 100%);
+    border-right: 1px solid var(--border);
+    padding: 22px 18px;
+    display: flex; flex-direction: column;
+  }
+  .side-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .side-brand img { width: 38px; height: 38px; border-radius: 9px; box-shadow: 0 4px 14px rgba(16,185,129,0.28); }
+  .side-title { font-size: 17px; font-weight: 800; color: #FFFFFF; line-height: 1.1; }
+  .side-ver { font-size: 11px; color: var(--accent-bright); font-weight: 600; margin-top: 2px; }
+
+  .steps { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .step-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; border-radius: 7px;
+    font-size: 12px; color: var(--muted); font-weight: 500;
+  }
+  .step-item.done { color: var(--sec); }
+  .step-item.active { color: #FFFFFF; background: var(--accent-tint); border: 1px solid rgba(52,211,153,0.32); font-weight: 700; }
+  .step-dot {
+    width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    border: 1px solid #354752; color: var(--muted);
+  }
+  .step-item.done .step-dot { background: var(--accent); border-color: var(--accent); color: #042119; }
+  .step-item.active .step-dot { border-color: var(--accent-bright); color: var(--accent-bright); }
+  .side-copy { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+
+  /* Right Setup Content Area */
+  .content {
+    grid-row: 1; grid-column: 2;
+    padding: 26px 28px 18px;
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .content::-webkit-scrollbar { width: 7px; }
+  .content::-webkit-scrollbar-thumb { background: #2B3B45; border-radius: 99px; }
+  .page-head { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+  .page-head h1 { font-size: 19px; font-weight: 700; color: #FFFFFF; margin-bottom: 3px; }
+  .page-head p { font-size: 12px; color: var(--sec); }
+
+  .box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 13px 15px; margin-bottom: 12px;
+  }
+  label.fl { display: block; font-size: 11.5px; font-weight: 600; color: var(--sec); margin-bottom: 5px; }
+  input[type="text"], input[type="password"], select {
+    width: 100%; padding: 7px 10px; border-radius: 5px;
+    border: 1px solid #314450; background: #0B1115;
+    color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+    user-select: text !important; -webkit-user-select: text !important;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16,185,129,0.22); }
+  select option { background: #0B1115; color: var(--text); }
+  .mono { font-family: "Consolas", monospace; font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 7px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  .btn {
+    padding: 6px 14px; border-radius: 5px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid #354957; background: #1A2730;
+    color: var(--text); font-family: inherit; min-width: 76px;
+  }
+  .btn:hover { background: #233440; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: #10B981; border-color: #34D399; color: #042119; font-weight: 700;
+  }
+  .btn-primary:hover { background: #34D399; }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; min-width: auto; }
+
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text); margin-top: 9px; cursor: pointer; }
+  .chk input { width: 15px; height: 15px; accent-color: #10B981; }
+
+  .keycap {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 9px; border-radius: 5px; min-width: 106px;
+    font-family: "Consolas", monospace; font-size: 11.5px; font-weight: 700;
+    background: #0B1115; border: 1px solid #374B58; color: #E2EDF2;
+  }
+  .keycap.rec { border-color: var(--accent-bright); background: var(--accent-tint); color: #A7F3D0; }
+  .srow {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 0; border-bottom: 1px solid #202E36;
+  }
+  .srow:last-child { border-bottom: none; }
+
+  .prog-track { width: 100%; height: 14px; background: #0B1115; border: 1px solid #314450; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .prog-fill { height: 100%; width: 0%; background: #10B981; transition: width 0.3s ease; }
+  .log-box {
+    margin-top: 10px; background: #090F13; border: 1px solid #23313A; border-radius: 5px;
+    padding: 8px 10px; height: 150px; overflow-y: auto;
+    font-family: "Consolas", monospace; font-size: 11px; color: #9DB5C2; line-height: 1.5;
+  }
+
+  /* Bottom Windows Installer Bar */
+  .footer {
+    grid-row: 2; grid-column: 1 / 3;
+    background: #0B1216; border-top: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="wizard">
+  <aside class="sidebar">
+    <div class="side-brand">
+      <img src="../../assets/clango.png" alt="Clango" />
+      <div>
+        <div class="side-title">Clango</div>
+        <div class="side-ver">Setup v1.0.0</div>
+      </div>
+    </div>
+    <div class="steps" id="step-nav"></div>
+    <div class="side-copy">Clango by Yajat Bhavsar<br/>github.com/Yazat09/Clango<br/>MIT License © 2026</div>
+  </aside>
+
+  <main class="content" id="content"></main>
+
+  <footer class="footer">
+    <button class="btn" id="btn-cancel" onclick="cancelSetup()">Cancel</button>
+    <div class="row">
+      <button class="btn" id="btn-back" onclick="move(-1)">&lt; Back</button>
+      <button class="btn btn-primary" id="btn-next" onclick="move(1)">Next &gt;</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+const api = () => window.pywebview && window.pywebview.api;
+const STEP_NAMES = ['Welcome', 'Location & Icons', 'Groq API Key', 'Function Keys', 'Installing', 'Finish'];
+let step = 0;
+let recording = null;
+let captured = [];
+let installResult = null;
+
+const D = {
+  user_name: '',
+  install_dir: '',
+  desktop_dir: '',
+  start_menu_dir: '',
+  desktop_shortcut: true,
+  start_menu_shortcut: true,
+  api_key: '',
+  transcription_model: 'whisper-large-v3-turbo',
+  launch_after: true,
+  shortcuts: {
+    shortcut_hold: 'Ctrl+Shift+Space',
+    shortcut_toggle: 'Ctrl+Alt+Space',
+    shortcut_paste_again: 'Ctrl+Alt+V',
+    shortcut_flowchart: 'F7',
+    shortcut_table: 'F8',
+    shortcut_pie: 'F9',
+    shortcut_auto_visual: 'F10',
+  },
+};
+
+const SC_LABELS = [
+  ['shortcut_hold', 'Hold-to-type'],
+  ['shortcut_toggle', 'Hands-free toggle'],
+  ['shortcut_paste_again', 'Paste again'],
+  ['shortcut_flowchart', 'Flowchart'],
+  ['shortcut_table', 'Table'],
+  ['shortcut_pie', 'Pie chart'],
+  ['shortcut_auto_visual', 'Auto-detect visual'],
+];
+
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function init() {
+  if (!api() || typeof api().get_defaults !== 'function') { setTimeout(init, 90); return; }
+  const info = await api().get_defaults();
+  D.install_dir = info.install_dir || '';
+  D.desktop_dir = info.desktop_dir || '';
+  D.start_menu_dir = info.start_menu_dir || '';
+  D.user_name = '';
+  D.api_key = ''; // ALWAYS blank in Setup!
+  render();
+}
+window.addEventListener('pywebviewready', init);
+
+function capture() {
+  const un = document.getElementById('inp-name'); if (un) D.user_name = un.value.trim();
+  const id = document.getElementById('inp-dir'); if (id) D.install_dir = id.value.trim();
+  const ds = document.getElementById('inp-desktop'); if (ds) D.desktop_shortcut = ds.checked;
+  const sm = document.getElementById('inp-start'); if (sm) D.start_menu_shortcut = sm.checked;
+  const ak = document.getElementById('inp-key'); if (ak) D.api_key = ak.value.trim();
+  const wm = document.getElementById('inp-wmodel'); if (wm) D.transcription_model = wm.value;
+  const la = document.getElementById('inp-launch'); if (la) D.launch_after = la.checked;
+}
+
+function move(delta) {
+  capture();
+  if (step === 5) {
+    api().launch_and_close(installResult?.exe_path || '', D.launch_after);
+    return;
+  }
+  const n = step + delta;
+  if (n < 0 || n > 5) return;
+  step = n;
+  render();
+  if (step === 4) runInstall();
+}
+
+function cancelSetup() {
+  if (step === 5) { api().launch_and_close('', false); return; }
+  api().cancel_setup();
+}
+
+function renderSidebar() {
+  document.getElementById('step-nav').innerHTML = STEP_NAMES.map((nm, i) => {
+    const cls = i < step ? 'done' : (i === step ? 'active' : '');
+    const dot = i < step ? '✓' : String(i + 1);
+    return `<div class="step-item ${cls}"><span class="step-dot">${dot}</span>${nm}</div>`;
+  }).join('');
+}
+
+function render() {
+  renderSidebar();
+  const back = document.getElementById('btn-back');
+  const next = document.getElementById('btn-next');
+  const cancel = document.getElementById('btn-cancel');
+
+  back.disabled = step === 0 || step === 4 || step === 5;
+  cancel.style.display = step === 5 ? 'none' : 'inline-block';
+  next.disabled = step === 4;
+  next.textContent = step === 3 ? 'Install' : (step === 5 ? 'Finish' : 'Next >');
+
+  const c = document.getElementById('content');
+  if (step === 0) {
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>Welcome to the Clango v1.0.0 Setup Wizard</h1>
+        <p>This wizard will install Clango Voice Dictation on your computer.</p>
+      </div>
+      <div class="box">
+        <p style="font-size:12.5px;color:var(--sec);line-height:1.55;">
+          Clango is a standalone Windows desktop voice dictation app by <b>Yajat Bhavsar</b> — featuring AI grammar polish, scrambled-word reconstruction, flowcharts/tables/pie charts, a complete English dictionary A to Z, and an Indian names dictionary from A to Z.
+        </p>
+      </div>
+      <div class="box">
+        <label class="fl">Your Name (used for greeting and letter sign-offs)</label>
+        <input type="text" id="inp-name" value="${esc(D.user_name)}" placeholder="Enter your name" />
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:auto;">Click <b>Next &gt;</b> to continue, or <b>Cancel</b> to exit Setup.</p>`;
+  } else if (step === 1) {
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>Select Destination Location &amp; Shortcuts</h1>
+        <p>Choose where Clango should be installed and which icons Setup should create.</p>
+      </div>
+      <div class="box">
+        <label class="fl">Destination Folder</label>
+        <div class="row">
+          <input type="text" id="inp-dir" class="mono" style="flex:1;" value="${esc(D.install_dir)}" />
+          <button class="btn btn-sm" type="button" onclick="browseDir()">Browse...</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Required disk space: ~40 MB</div>
+      </div>
+      <div class="box">
+        <label class="fl">Additional Tasks</label>
+        <label class="chk"><input type="checkbox" id="inp-desktop" ${D.desktop_shortcut?'checked':''} /> Create a <b>Desktop</b> shortcut icon</label>
+        <label class="chk"><input type="checkbox" id="inp-start" ${D.start_menu_shortcut?'checked':''} /> Create a <b>Start Menu</b> shortcut icon</label>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:8px;">
+          Desktop: ${esc(D.desktop_dir)}<br/>Start Menu: ${esc(D.start_menu_dir)}
+        </div>
+      </div>`;
+  } else if (step === 2) {
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>Groq API Key Configuration</h1>
+        <p>Bring your own key — nothing is hardcoded or pre-filled. You can also skip and add it later.</p>
+      </div>
+      <div class="box">
+        <div class="row-between" style="margin-bottom:6px;">
+          <label class="fl" style="margin:0;">Groq API Key (blank by default)</label>
+          <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Groq API Key ↗</button>
+        </div>
+        <div class="row">
+          <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Paste your gsk_... key here" autocomplete="off" spellcheck="false" />
+          <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
+          <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
+          <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
+          <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
+          <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
+        </div>
+      </div>
+      <div class="box">
+        <label class="fl">Whisper Speech Model</label>
+        <select id="inp-wmodel">
+          <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fastest + Accurate)</option>
+          <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Highest Accuracy)</option>
+        </select>
+      </div>`;
+  } else if (step === 3) {
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>Configure Function Keys &amp; Shortcuts</h1>
+        <p>Click <b>Edit</b>, press your desired keys, then click <b>Set</b> to finalize.</p>
+      </div>
+      <div class="box">
+        ${SC_LABELS.map(([k, lbl]) => {
+          const isRec = recording === k;
+          return `<div class="srow">
+            <span style="font-size:12.5px;font-weight:600;">${esc(lbl)}</span>
+            ${!isRec ? `<div class="row"><span class="keycap">${esc(D.shortcuts[k])}</span><button class="btn btn-sm" onclick="startRec('${k}')">Edit</button></div>` :
+            `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
+              <div class="row"><span class="keycap rec">${esc(captured.length ? captured.join('+') : 'Press keys...')}</span><button class="btn btn-sm btn-primary" onclick="setRec()">Set</button><button class="btn btn-sm" onclick="cancelRec()">Cancel</button></div>
+              <span style="font-size:10px;color:var(--accent-bright);">Click Set to finalize the shortcut keys</span>
+            </div>`}
+          </div>`;
+        }).join('')}
+      </div>`;
+  } else if (step === 4) {
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>Installing</h1>
+        <p>Please wait while Setup installs Clango on your computer.</p>
+      </div>
+      <div class="box">
+        <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
+        <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
+        <div class="log-box" id="inst-log">Starting Clango v1.0.0 installation...\n</div>
+      </div>`;
+  } else {
+    const ok = installResult?.ok;
+    c.innerHTML = `
+      <div class="page-head">
+        <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
+        <p>${ok ? 'Setup has finished installing Clango v1.0.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+      </div>
+      ${ok ? `
+      <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
+        <div><b style="color:var(--text);">Installed to:</b> <span class="mono">${esc(installResult.exe_path)}</span></div>
+        <div><b style="color:var(--text);">Start Menu shortcut:</b> ${installResult.start_menu_ok ? '✓ Created' : '— Skipped / Failed'}</div>
+        <div><b style="color:var(--text);">Desktop shortcut:</b> ${installResult.desktop_ok ? '✓ Created' : '— Skipped / Failed'}</div>
+        <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
+        <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.0.0 now</b></label>` :
+      `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
+  }
+}
+
+async function browseDir() {
+  capture();
+  const chosen = await api().browse_folder(D.install_dir);
+  if (chosen) { D.install_dir = chosen; document.getElementById('inp-dir').value = chosen; }
+}
+async function pasteKey() {
+  const msg = document.getElementById('test-msg');
+  const el = document.getElementById('inp-key');
+  let txt = '';
+  try { txt = await api().read_clipboard(); } catch (e) {}
+  if (!txt) { try { txt = await navigator.clipboard.readText(); } catch (e) {} }
+  txt = String(txt || '').trim();
+  if (!txt) { msg.textContent = 'Clipboard is empty — copy your key first.'; msg.style.color = '#FBBF24'; return; }
+  el.value = txt; el.focus(); D.api_key = txt;
+  msg.textContent = `Pasted (${txt.length} chars).`; msg.style.color = '#34D399';
+}
+async function copyKey() { const el = document.getElementById('inp-key'); if (el?.value) await api().copy_text(el.value); }
+async function cutKey() { const el = document.getElementById('inp-key'); if (el?.value) { await api().copy_text(el.value); el.value = ''; D.api_key = ''; } }
+function toggleKey(btn) { const el = document.getElementById('inp-key'); if (!el) return; const h = el.type === 'text'; el.type = h ? 'password' : 'text'; btn.textContent = h ? 'Show' : 'Hide'; }
+async function testKey() {
+  capture();
+  const msg = document.getElementById('test-msg');
+  msg.textContent = 'Testing...'; msg.style.color = '#A8BDC9';
+  const r = await api().test_groq_key(D.api_key);
+  msg.textContent = r.message;
+  msg.style.color = r.ok ? '#34D399' : '#F87171';
+}
+
+function startRec(k) { recording = k; captured = []; render(); }
+function cancelRec() { recording = null; captured = []; render(); }
+function setRec() { if (recording && captured.length) D.shortcuts[recording] = captured.join('+'); recording = null; captured = []; render(); }
+function normKey(e) {
+  const c = e.code || '', k = e.key || '';
+  if (c.startsWith('Control') || k === 'Control') return 'Ctrl';
+  if (c.startsWith('Shift') || k === 'Shift') return 'Shift';
+  if (c.startsWith('Alt') || k === 'Alt' || k === 'AltGraph') return 'Alt';
+  if (c.startsWith('Meta') || k === 'Meta' || k === 'OS') return 'Win';
+  if (c === 'Space' || k === ' ') return 'Space';
+  if (/^F\d{1,2}$/i.test(c)) return c.toUpperCase();
+  if (/^Key([A-Z])$/.test(c)) return c.slice(3);
+  if (/^Digit(\d)$/.test(c)) return c.slice(5);
+  return k.length === 1 ? k.toUpperCase() : k;
+}
+window.addEventListener('keydown', (e) => {
+  if (!recording) return;
+  if (e.key === 'Escape') { e.preventDefault(); cancelRec(); return; }
+  e.preventDefault(); e.stopPropagation();
+  const tok = normKey(e);
+  if (tok && !captured.includes(tok)) {
+    captured.push(tok);
+    const ord = ['Ctrl','Shift','Alt','Win'];
+    captured.sort((a,b) => {
+      const ia = ord.indexOf(a), ib = ord.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
+    render();
+  }
+}, true);
+
+async function runInstall() {
+  const fill = document.getElementById('inst-fill');
+  const st = document.getElementById('inst-status');
+  const log = document.getElementById('inst-log');
+  fill.style.width = '35%';
+  st.textContent = 'Copying Clango.exe and creating shortcuts...';
+  const res = await api().perform_install(D);
+  installResult = res;
+  fill.style.width = '100%';
+  log.textContent += (res.log || []).join('\n');
+  setTimeout(() => { step = 5; render(); }, 500);
+}
+
+init();
+</script>
+</body>
+</html>

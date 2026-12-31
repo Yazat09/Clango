@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clango</title>
+<style>
+  :root {
+    --bg-deep: #05090C;
+    --glass-bg: rgba(18, 28, 34, 0.56);
+    --glass-bg-strong: rgba(14, 22, 27, 0.78);
+    --glass-bg-soft: rgba(255, 255, 255, 0.045);
+    --glass-bg-hover: rgba(255, 255, 255, 0.085);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --glass-border-strong: rgba(255, 255, 255, 0.20);
+    --glass-highlight: rgba(255, 255, 255, 0.16);
+    --accent: #10B981;
+    --accent-bright: #34D399;
+    --accent-glow: rgba(16, 185, 129, 0.28);
+    --accent-tint: rgba(16, 185, 129, 0.16);
+    --accent-border: rgba(52, 211, 153, 0.42);
+    --text: #F5F9FB;
+    --text-sec: #B6C8D3;
+    --text-muted: #8FA3B0;
+    --danger: #F87171;
+    --danger-bg: rgba(239, 68, 68, 0.16);
+    --warn: #FBBF24;
+    --warn-bg: rgba(245, 158, 11, 0.15);
+    --info: #38BDF8;
+    --radius: 18px;
+    --radius-sm: 11px;
+    --blur: 28px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Ambient glowing glassmorphism background orbs */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: radial-gradient(circle at 20% 15%, #0B2A26 0%, #060B0F 48%, #04070A 100%);
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(95px);
+    opacity: 0.55;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 460px; height: 460px; top: -140px; left: -100px; background: #10B981; opacity: 0.24; }
+  .orb-2 { width: 520px; height: 520px; bottom: -210px; right: -120px; background: #0D9488; opacity: 0.26; animation-delay: -5s; }
+  .orb-3 { width: 320px; height: 320px; top: 38%; left: 48%; background: #06B6D4; opacity: 0.13; animation-delay: -9s; }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(32px, 24px) scale(1.08); }
+  }
+
+  /* Main App Shell */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Frosted Glass Top Header */
+  .header {
+    position: relative;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 22px;
+    background: rgba(10, 16, 20, 0.55);
+    backdrop-filter: blur(var(--blur)) saturate(160%);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: inset 0 -1px 0 rgba(255,255,255,0.03);
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    box-shadow: 0 4px 14px rgba(16,185,129,0.28);
+  }
+  .brand-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-sec);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  .nav-tab.active {
+    color: #ECFDF5;
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 0 18px rgba(16,185,129,0.18);
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--glass-bg-soft);
+    border: 1px solid var(--glass-border);
+    color: var(--text-sec);
+    flex-shrink: 0;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .status-pill.listening .status-dot { background: var(--danger); box-shadow: 0 0 12px var(--danger); animation: pulse 1s infinite; }
+  .status-pill.working .status-dot { background: var(--info); box-shadow: 0 0 12px var(--info); animation: pulse 0.9s infinite; }
+  .status-pill.error .status-dot { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.7; } }
+
+  /* Main Scrollable Page Area */
+  .main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 26px 26px;
+    display: flex;
+    flex-direction: column;
+  }
+  .main::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+  .main::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  .page { display: none; width: 100%; max-width: none; margin: 0; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  #page-home.active { display: flex; flex-direction: column; flex: 1; min-height: 100%; }
+  .home-said-card { display: flex; flex-direction: column; flex: 1; min-height: 300px; }
+  .home-said-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 170px; }
+  .home-said-box { display: flex; flex-direction: column; gap: 7px; min-height: 160px; height: 100%; }
+  #said-raw-box { min-height: 110px; height: 22vh; resize: vertical; line-height: 1.55; font-size: 13.5px; }
+  #said-box, #enhance-box { flex: 1; min-height: 150px; resize: vertical; line-height: 1.55; font-size: 13.5px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Frosted Glass Card */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--blur)) saturate(160%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 14px 38px rgba(0, 0, 0, 0.36);
+    padding: 20px 22px;
+  }
+  .glass-emerald {
+    background: rgba(12, 42, 36, 0.50);
+    border-color: var(--accent-border);
+    box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.28), 0 14px 38px rgba(0, 0, 0, 0.36);
+  }
+  .glass-soft {
+    background: var(--glass-bg-soft);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+
+  /* Typography */
+  h1.hero-title {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1.4px;
+    line-height: 1.06;
+    background: linear-gradient(135deg, #FFFFFF 0%, #D1FAE5 65%, #34D399 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .page-title { font-size: 24px; font-weight: 750; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .subtitle { color: var(--text-sec); font-size: 13px; margin-bottom: 18px; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: var(--accent-bright); margin-bottom: 10px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+    transition: all 0.16s ease;
+    font-family: inherit;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: #032018;
+    border-color: rgba(110, 231, 183, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.40), 0 8px 22px rgba(16,185,129,0.28);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #34D399, #10B981); }
+  .btn-emerald {
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+    color: #D1FAE5;
+  }
+  .btn-emerald:hover { background: rgba(16,185,129,0.26); }
+  .btn-danger {
+    background: var(--danger-bg);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #FECACA;
+  }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+  .btn-sm { padding: 6px 11px; font-size: 11.5px; border-radius: 9px; }
+
+  /* Keycaps */
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 11px;
+    border-radius: 9px;
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-bottom: 2px solid rgba(0,0,0,0.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 10px rgba(0,0,0,0.25);
+    color: var(--text);
+  }
+  .keycap-accent {
+    background: rgba(16, 185, 129, 0.20);
+    border-color: rgba(52, 211, 153, 0.50);
+    color: #A7F3D0;
+  }
+
+  /* Inputs & Selects */
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(6, 11, 15, 0.65);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.16s, box-shadow 0.16s;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.16);
+  }
+  select option { background: #0C1419; color: var(--text); }
+  textarea.mono, input.mono { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12px; }
+  label.field-label { display: block; font-size: 11.5px; font-weight: 650; color: var(--text-sec); margin-bottom: 5px; }
+
+  /* Toggle Switch */
+  .toggle {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid var(--glass-border);
+    border-radius: 99px;
+    transition: 0.2s;
+  }
+  .toggle-slider:before {
+    content: "";
+    position: absolute;
+    height: 16px;
+    width: 16px;
+    left: 2px;
+    bottom: 2px;
+    background: #F1F5F9;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .toggle input:checked + .toggle-slider {
+    background: var(--accent);
+    border-color: var(--accent-bright);
+    box-shadow: 0 0 12px rgba(16,185,129,0.35);
+  }
+  .toggle input:checked + .toggle-slider:before {
+    transform: translateX(18px);
+    background: #032018;
+  }
+
+  /* Badges / Chips */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 650;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--glass-border);
+    color: var(--text-sec);
+  }
+  .chip-emerald { background: var(--accent-tint); border-color: var(--accent-border); color: #A7F3D0; }
+  .chip-warn { background: var(--warn-bg); border-color: rgba(251,191,36,0.35); color: #FDE68A; }
+  .chip-danger { background: var(--danger-bg); border-color: rgba(248,113,113,0.35); color: #FECACA; }
+
+  /* Grid helpers */
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mt-1 { margin-top: 8px; } .mt-2 { margin-top: 14px; } .mt-3 { margin-top: 20px; }
+  .mb-1 { margin-bottom: 8px; } .mb-2 { margin-bottom: 14px; }
+
+  /* Split pane (Letters / Notes) */
+  .split { display: grid; grid-template-columns: 245px 1fr; gap: 16px; height: calc(100vh - 130px); }
+  .doc-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; margin-top: 10px; }
+  .doc-item {
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.03);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .doc-item:hover { background: rgba(255,255,255,0.07); }
+  .doc-item.active { background: var(--accent-tint); border-color: var(--accent-border); }
+  .doc-item-title { font-size: 13px; font-weight: 650; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-item-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Settings Sub-tabs & sticky footer */
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .sub-tab {
+    padding: 7px 15px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 650;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    color: var(--text-sec);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .sub-tab:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+  .sub-tab.active { background: var(--accent-tint); border-color: var(--accent-border); color: #D1FAE5; }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    gap: 16px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-title { font-size: 13px; font-weight: 650; color: var(--text); }
+  .setting-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .sticky-bar {
+    position: sticky;
+    bottom: -32px;
+    margin: 18px -30px -32px;
+    padding: 13px 30px;
+    background: rgba(10, 16, 20, 0.80);
+    backdrop-filter: blur(22px);
+    border-top: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 5;
+  }
+
+  /* Visuals SVG preview box */
+  .visual-stage {
+    min-height: 290px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 9, 12, 0.62);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 18px;
+    overflow: auto;
+  }
+  .vtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .vtable th {
+    text-align: left;
+    padding: 10px 14px;
+    background: rgba(16, 185, 129, 0.22);
+    color: #D1FAE5;
+    border: 1px solid rgba(52, 211, 153, 0.32);
+    font-weight: 700;
+  }
+  .vtable td {
+    padding: 9px 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+  }
+  .vtable tr:nth-child(even) td { background: rgba(255,255,255,0.06); }
+
+  /* Audio Meter */
+  .meter-track {
+    width: 100%;
+    height: 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--glass-border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #059669, #10B981, #34D399);
+    border-radius: 99px;
+    transition: width 0.06s linear;
+  }
+
+  /* Wizard Modal Overlay (in-page glass — never breaks!) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 6, 9, 0.72);
+    backdrop-filter: blur(18px);
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .wizard-card {
+    width: 100%;
+    max-width: 670px;
+    background: rgba(14, 22, 28, 0.88);
+    backdrop-filter: blur(36px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 30px 70px rgba(0,0,0,0.65);
+    overflow: hidden;
+  }
+  .wizard-progress { height: 3px; background: rgba(255,255,255,0.08); }
+  .wizard-progress-bar { height: 100%; background: linear-gradient(90deg, #10B981, #34D399); transition: width 0.25s ease; }
+  .wizard-body { padding: 26px 30px; min-height: 360px; }
+  .wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 30px;
+    background: rgba(6, 11, 15, 0.65);
+    border-top: 1px solid var(--glass-border);
+  }
+
+  /* Live waveform indicator */
+  .wave-bars { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
+  .wave-bars span { width: 3px; height: 6px; border-radius: 2px; background: var(--accent-bright); transition: height 0.08s; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 200;
+    padding: 11px 18px;
+    border-radius: 12px;
+    background: rgba(12, 34, 30, 0.90);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--accent-border);
+    box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+    color: #ECFDF5;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: all 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { background: rgba(60, 16, 18, 0.92); border-color: rgba(248,113,113,0.5); color: #FEE2E2; }
+
+  /* Banner */
+  .banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .key-masked {
+    -webkit-text-security: disc;
+    text-security: disc;
+  }
+  .key-masked.unmasked {
+    -webkit-text-security: none;
+    text-security: none;
+  }
+  .key-recording {
+    border-color: var(--accent-bright) !important;
+    background: rgba(16,185,129,0.22) !important;
+    color: #ECFDF5 !important;
+    animation: pulse 0.9s infinite;
+  }
+  .clickable { cursor: pointer; }
+
+  /* Theme Modes (Live CSS variable overrides) */
+  body[data-theme="ocean"] {
+    --accent: #0EA5E9; --accent-bright: #38BDF8; --accent-glow: rgba(14,165,233,0.30);
+    --accent-tint: rgba(14,165,233,0.18); --accent-border: rgba(56,189,248,0.46);
+  }
+  body[data-theme="ocean"] .ambient { background: radial-gradient(circle at 20% 15%, #0C2A42 0%, #050B12 48%, #04070B 100%); }
+  body[data-theme="ocean"] .orb-1 { background: #0EA5E9; } body[data-theme="ocean"] .orb-2 { background: #2563EB; }
+  body[data-theme="ocean"] .btn-primary { background: linear-gradient(135deg, #0EA5E9, #0284C7); color: #041926; }
+  body[data-theme="ocean"] h1.hero-title { background: linear-gradient(135deg, #FFFFFF 0%, #E0F2FE 60%, #38BDF8 100%); -webkit-background-clip: text; }
+
+  body[data-theme="violet"] {
+    --accent: #8B5CF6; --accent-bright: #A78BFA; --accent-glow: rgba(139,92,246,0.30);
+    --accent-tint: rgba(139,92,246,0.18); --accent-border: rgba(167,139,250,0.46);
+  }
+  body[data-theme="violet"] .ambient { background: radial-gradient(circle at 20% 15%, #231445 0%, #080611 48%, #05040B 100%); }
+  body[data-theme="violet"] .orb-1 { background: #8B5CF6; } body[data-theme="violet"] .orb-2 { background: #6366F1; }
+  body[data-theme="violet"] .btn-primary { background: linear-gradient(135deg, #A78BFA, #7C3AED); color: #160A2E; }
+  body[data-theme="violet"] h1.hero-title { background: linear-gradient(135deg, #FFFFFF 0%, #EDE9FE 60%, #A78BFA 100%); -webkit-background-clip: text; }
+
+  body[data-theme="amber"] {
+    --accent: #F59E0B; --accent-bright: #FBBF24; --accent-glow: rgba(245,158,11,0.30);
+    --accent-tint: rgba(245,158,11,0.18); --accent-border: rgba(251,191,36,0.46);
+  }
+  body[data-theme="amber"] .ambient { background: radial-gradient(circle at 20% 15%, #3B230A 0%, #0D0905 48%, #070503 100%); }
+  body[data-theme="amber"] .orb-1 { background: #F59E0B; } body[data-theme="amber"] .orb-2 { background: #EA580C; }
+  body[data-theme="amber"] .btn-primary { background: linear-gradient(135deg, #FBBF24, #D97706); color: #261402; }
+  body[data-theme="amber"] h1.hero-title { background: linear-gradient(135deg, #FFFFFF 0%, #FEF3C7 60%, #FBBF24 100%); -webkit-background-clip: text; }
+
+  body[data-theme="rose"] {
+    --accent: #F43F5E; --accent-bright: #FB7185; --accent-glow: rgba(244,63,94,0.30);
+    --accent-tint: rgba(244,63,94,0.18); --accent-border: rgba(251,113,133,0.46);
+  }
+  body[data-theme="rose"] .ambient { background: radial-gradient(circle at 20% 15%, #3B1020 0%, #0D0509 48%, #070305 100%); }
+  body[data-theme="rose"] .orb-1 { background: #F43F5E; } body[data-theme="rose"] .orb-2 { background: #DB2777; }
+  body[data-theme="rose"] .btn-primary { background: linear-gradient(135deg, #FB7185, #E11D48); color: #2A0610; }
+  body[data-theme="rose"] h1.hero-title { background: linear-gradient(135deg, #FFFFFF 0%, #FFE4E6 60%, #FB7185 100%); -webkit-background-clip: text; }
+
+  body[data-theme="mono"] {
+    --accent: #E2E8F0; --accent-bright: #FFFFFF; --accent-glow: rgba(226,232,240,0.22);
+    --accent-tint: rgba(255,255,255,0.12); --accent-border: rgba(255,255,255,0.34);
+  }
+  body[data-theme="mono"] .ambient { background: radial-gradient(circle at 20% 15%, #1E242B 0%, #0A0C0F 50%, #050608 100%); }
+  body[data-theme="mono"] .orb-1 { background: #64748B; } body[data-theme="mono"] .orb-2 { background: #334155; }
+  body[data-theme="mono"] .btn-primary { background: linear-gradient(135deg, #F8FAFC, #CBD5E1); color: #0F172A; }
+  body[data-theme="mono"] h1.hero-title { background: linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 100%); -webkit-background-clip: text; }
+
+  body[data-theme="light"] {
+    --bg-deep: #E8EFF4;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-bg-strong: rgba(255, 255, 255, 0.88);
+    --glass-bg-soft: rgba(15, 23, 42, 0.05);
+    --glass-bg-hover: rgba(15, 23, 42, 0.09);
+    --glass-border: rgba(15, 23, 42, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.85);
+    --text: #0F172A; --text-sec: #334155; --text-muted: #64748B;
+    --accent: #059669; --accent-bright: #047857;
+    --accent-tint: rgba(16,185,129,0.16); --accent-border: rgba(5,150,105,0.40);
+  }
+  body[data-theme="light"] .ambient { background: linear-gradient(135deg, #E6F7F1 0%, #EBF2FA 55%, #F4F7FA 100%); }
+  body[data-theme="light"] .orb-1 { background: #6EE7B7; opacity: 0.35; }
+  body[data-theme="light"] .orb-2 { background: #93C5FD; opacity: 0.32; }
+  body[data-theme="light"] .header { background: rgba(255,255,255,0.72); }
+  body[data-theme="light"] .sticky-bar { background: rgba(255,255,255,0.84); }
+  body[data-theme="light"] input, body[data-theme="light"] select, body[data-theme="light"] textarea { background: rgba(255,255,255,0.82); color: #0F172A; }
+  body[data-theme="light"] .nav-tab.active, body[data-theme="light"] .sub-tab.active { color: #064E3B; }
+  body[data-theme="light"] .btn-emerald { color: #064E3B; }
+  body[data-theme="light"] .keycap { background: rgba(255,255,255,0.85); color: #0F172A; border-bottom-color: rgba(15,23,42,0.22); }
+  body[data-theme="light"] .keycap-accent { background: rgba(16,185,129,0.18); color: #065F46; }
+  body[data-theme="light"] h1.hero-title { background: linear-gradient(135deg, #064E3B 0%, #059669 100%); -webkit-background-clip: text; }
+  body[data-theme="light"] .chip-emerald { color: #065F46; }
+  body[data-theme="light"] .wizard-card { background: rgba(255,255,255,0.94); color: #0F172A; }
+  body[data-theme="light"] .wizard-footer { background: rgba(241,245,249,0.9); }
+
+  .theme-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .theme-swatch {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 650;
+    background: var(--glass-bg-soft); border: 1px solid var(--glass-border);
+    color: var(--text); cursor: pointer; transition: all 0.15s;
+  }
+  .theme-swatch:hover { background: var(--glass-bg-hover); }
+  .theme-swatch.active { border-color: var(--accent-border); background: var(--accent-tint); }
+  .swatch-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  /* Highlighted Author Credit under Clango wordmark */
+  .brand-author {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    color: var(--accent-bright);
+    text-shadow: 0 0 12px var(--accent-glow);
+    margin-top: 1px;
+  }
+
+  /* Top-Right Theme Button + Glass Popover Menu */
+  .theme-menu-wrap { position: relative; }
+  .theme-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 650;
+    background: var(--glass-bg-soft); border: 1px solid var(--glass-border-strong);
+    color: var(--text); cursor: pointer; transition: all 0.16s ease;
+    font-family: inherit;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    white-space: nowrap;
+  }
+  .theme-btn:hover { background: var(--glass-bg-hover); border-color: var(--accent-border); }
+  .theme-popover {
+    position: absolute; top: calc(100% + 10px); right: 0;
+    width: 210px; padding: 8px;
+    border-radius: 14px;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: 0 18px 44px rgba(0,0,0,0.52);
+    display: none; flex-direction: column; gap: 4px;
+    z-index: 2000;
+  }
+  .theme-popover.open { display: flex; }
+  .theme-popover-title {
+    font-size: 10px; font-weight: 750; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--text-muted); padding: 4px 8px 2px;
+  }
+  .theme-option {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 600;
+    color: var(--text); background: transparent; border: 1px solid transparent;
+    cursor: pointer; text-align: left; width: 100%; font-family: inherit;
+  }
+  .theme-option:hover { background: var(--glass-bg-hover); }
+  .theme-option.active { background: var(--accent-tint); border-color: var(--accent-border); color: var(--accent-bright); }
+</style>
+</head>
+<body>
+<div class="ambient">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<div class="app">
+  <!-- Glass Top Bar -->
+  <header class="header">
+    <div class="brand" onclick="showTab('home')">
+      <img id="brand-icon" src="../../assets/clango.png" alt="Clango" />
+      <div style="display:flex;flex-direction:column;line-height:1.05;">
+        <span class="brand-name">clango</span>
+        <span class="brand-author">by Yajat Bhavsar</span>
+      </div>
+    </div>
+    <nav class="nav-pills" id="nav-pills">
+      <button class="nav-tab active" data-tab="home" onclick="showTab('home')">Home</button>
+      <button class="nav-tab" data-tab="visuals" onclick="showTab('visuals')">Visuals</button>
+      <button class="nav-tab" data-tab="letters" onclick="showTab('letters')">Letters</button>
+      <button class="nav-tab" data-tab="notes" onclick="showTab('notes')">Notes</button>
+      <button class="nav-tab" data-tab="runlog" onclick="showTab('runlog')">Run log</button>
+      <button class="nav-tab" data-tab="voice" onclick="showTab('voice')">Voice</button>
+      <button class="nav-tab" data-tab="words" onclick="showTab('words')">Words</button>
+      <button class="nav-tab" data-tab="settings" onclick="showTab('settings')">Settings</button>
+    </nav>
+    <div class="row" style="gap:8px;flex-shrink:0;">
+      <div class="theme-menu-wrap" id="theme-menu-wrap">
+        <button class="theme-btn" type="button" onclick="toggleThemeMenu(event)" id="btn-theme-cycle">
+          <span class="swatch-dot" id="theme-btn-dot" style="background:#10B981;"></span>
+          <span id="theme-btn-label">Theme: Emerald Glass</span>
+          <span style="color:var(--text-muted);font-size:10px;">▾</span>
+        </button>
+        <div class="theme-popover" id="theme-popover">
+          <div class="theme-popover-title">Choose Theme</div>
+          <div id="theme-popover-list"></div>
+        </div>
+      </div>
+      <div class="status-pill" id="header-status-pill">
+        <span class="status-dot"></span>
+        <span id="header-status-text">Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- HOME -->
+    <section class="page active" id="page-home">
+      <div class="banner" id="api-banner" style="display:none;">
+        <span><b>API key not set yet.</b> Add your Groq or OpenAI key to enable voice dictation.</span>
+        <button class="btn btn-primary btn-sm" onclick="openWizard()">Open Setup Wizard</button>
+      </div>
+
+      <div class="glass glass-emerald">
+        <div class="row-between" style="flex-wrap:wrap;gap:18px;">
+          <div>
+            <div id="home-greeting" style="font-size:13px;font-weight:700;color:var(--accent-bright);margin-bottom:4px;display:none;"></div>
+            <h1 class="hero-title">Hold it. Say it.</h1>
+            <div class="row mt-2" id="hero-keycaps" style="flex-wrap:wrap;"></div>
+            <div class="row mt-1" style="font-size:13px;color:var(--text-sec);">
+              <span id="home-status-line" style="color:var(--accent-bright);font-weight:600;">Ready to dictate</span>
+              <span class="wave-bars" id="home-wave" style="margin-left:8px;opacity:0;">
+                <span></span><span></span><span></span><span></span><span></span>
+              </span>
+            </div>
+            <div class="row mt-2" style="flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="toggleDictation()" id="btn-dictate">Start Dictation</button>
+              <button class="btn" onclick="pasteAgain()">Paste Again</button>
+              <button class="btn btn-emerald" onclick="showTab('visuals')">Create Chart</button>
+              <button class="btn" onclick="openWizard()">Setup Wizard</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+            <span class="chip chip-emerald" id="home-dict-chip">Dictionary: loading...</span>
+            <span class="chip" id="home-mode-chip">Smart Polish: On</span>
+            <span class="chip" id="home-provider-chip">Provider: Groq</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ONE UNIFIED CARD: What I Said -> Polished + Enhance Bar (expands full-screen) -->
+      <div class="glass mt-2 home-said-card">
+        <div class="row-between mb-1" style="flex-wrap:wrap;gap:8px;">
+          <span style="font-size:15px;font-weight:750;">What I said</span>
+          <div class="row" style="flex-wrap:wrap;gap:6px;">
+            <select id="home-writing-mode" style="width:155px;padding:5px 9px;font-size:12px;">
+              <option value="normal">Normal Polish</option>
+              <option value="letter_formal">Formal Letter</option>
+              <option value="letter_informal">Informal Letter</option>
+              <option value="story">Story Mode</option>
+            </select>
+            <span style="font-size:11.5px;color:var(--text-sec);">Live words</span>
+            <label class="toggle"><input type="checkbox" id="live-words-toggle" onchange="saveLiveWords()" /><span class="toggle-slider"></span></label>
+            <button class="btn btn-sm" onclick="clearSaid()">Clear</button>
+            <button class="btn btn-emerald btn-sm" onclick="runPolishTest()">Format / Polish</button>
+            <button class="btn btn-primary btn-sm" onclick="runEnhance()">Enhance</button>
+          </div>
+        </div>
+        <textarea id="said-raw-box" rows="4" placeholder="Hold your shortcut and speak — or type/paste raw speech here (e.g. 'send the draft to Rohan sorry I mean Priya at 11 AM')..."></textarea>
+
+        <div class="home-said-grid mt-2">
+          <!-- Bar 1: What I said -> Polished -->
+          <div class="glass-soft home-said-box">
+            <div class="row-between">
+              <span class="section-label" style="margin:0;">Polished (Meaning &amp; Punctuation)</span>
+              <button class="btn btn-sm" onclick="copyTextById('said-box')">Copy</button>
+            </div>
+            <textarea id="said-box" rows="6" readonly placeholder="Your clean, punctuated final sentence appears here..."></textarea>
+          </div>
+
+          <!-- Bar 2: Enhance -->
+          <div class="glass-soft home-said-box" style="border-color:var(--accent-border);background:rgba(16,185,129,0.08);">
+            <div class="row-between">
+              <span class="section-label" style="margin:0;">Enhance (Best Version)</span>
+              <div class="row" style="gap:6px;">
+                <button class="btn btn-emerald btn-sm" onclick="runEnhance()">Enhance</button>
+                <button class="btn btn-sm" onclick="copyTextById('enhance-box')">Copy</button>
+              </div>
+            </div>
+            <textarea id="enhance-box" rows="6" readonly placeholder="The most polished, articulate, executive-ready version appears here..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Shortcut Strip -->
+      <div class="glass mt-2">
+        <div class="row-between mb-1">
+          <span class="section-label" style="margin:0;">Active Shortcuts &amp; Visual Hotkeys</span>
+          <button class="btn btn-sm" onclick="showTab('settings','shortcuts')">Edit Function Keys</button>
+        </div>
+        <div class="grid-3" id="home-shortcut-grid"></div>
+      </div>
+    </section>
+
+    <!-- VISUALS STUDIO -->
+    <section class="page" id="page-visuals">
+      <div class="row-between">
+        <div>
+          <h2 class="page-title">Visuals Studio</h2>
+          <p class="subtitle">Turn spoken or typed descriptions into interactive flowcharts, tables, and pie charts — with instant PNG export.</p>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <button class="sub-tab active" data-vtype="flowchart" onclick="setVisualType('flowchart')">Flowchart (F7)</button>
+          <button class="sub-tab" data-vtype="table" onclick="setVisualType('table')">Table (F8)</button>
+          <button class="sub-tab" data-vtype="pie" onclick="setVisualType('pie')">Pie Chart (F9)</button>
+          <button class="sub-tab" data-vtype="auto" onclick="setVisualType('auto')">Auto-Detect (F10)</button>
+          <span style="flex:1;"></span>
+          <button class="btn btn-sm" onclick="fillVisualSample('flowchart')">Sample Flowchart</button>
+          <button class="btn btn-sm" onclick="fillVisualSample('table')">Sample Table</button>
+          <button class="btn btn-sm" onclick="fillVisualSample('pie')">Sample Pie</button>
+        </div>
+        <textarea id="visual-prompt" rows="3" placeholder="Example: make a flow chart step one record audio step two transcribe step three smart polish step four insert text"></textarea>
+        <div class="row mt-2">
+          <button class="btn btn-primary" onclick="generateVisualNow()">Generate Visual</button>
+          <button class="btn btn-emerald" id="btn-vis-copy-img" onclick="copyCurrentVisualImage()" disabled>Copy PNG Image</button>
+          <button class="btn" id="btn-vis-copy-code" onclick="copyCurrentVisualCode()" disabled>Copy Code</button>
+          <button class="btn" id="btn-vis-open-png" onclick="openCurrentVisualPng()" disabled>Open PNG</button>
+          <button class="btn" id="btn-vis-insert-note" onclick="insertVisualToNote()" disabled>Send to Notes</button>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-2">
+        <div class="glass">
+          <div class="section-label">Live Preview</div>
+          <div class="visual-stage" id="visual-svg-stage">
+            <span style="color:var(--text-muted);font-size:13px;">Click a sample or enter text and hit <b>Generate Visual</b>.</span>
+          </div>
+        </div>
+        <div class="glass">
+          <div class="section-label">Mermaid / Markdown / TSV Output</div>
+          <textarea id="visual-code-out" class="mono" rows="12" readonly placeholder="Generated code will appear here..."></textarea>
+          <div id="visual-png-path" style="font-size:11px;color:var(--text-muted);margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LETTERS -->
+    <section class="page" id="page-letters">
+      <div class="split">
+        <div class="glass" style="display:flex;flex-direction:column;">
+          <div class="row-between">
+            <span style="font-weight:700;font-size:15px;">Letters</span>
+            <button class="btn btn-primary btn-sm" onclick="newDoc('letters')">+ New</button>
+          </div>
+          <div class="doc-list" id="letters-list"></div>
+        </div>
+        <div class="glass" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="row" style="flex-wrap:wrap;">
+            <input type="text" id="letters-title" placeholder="Letter title..." style="flex:1;font-size:17px;font-weight:700;background:transparent;border:none;padding:4px 0;min-width:140px;" />
+            <button class="btn btn-emerald btn-sm" onclick="formatDocMode('letters','letter_formal')">Formal Letter</button>
+            <button class="btn btn-emerald btn-sm" onclick="formatDocMode('letters','letter_informal')">Informal Letter</button>
+            <button class="btn btn-sm" onclick="formatDocMode('letters','story')">Story Mode</button>
+            <button class="btn btn-sm" onclick="polishDoc('letters')">Polish</button>
+            <button class="btn btn-primary btn-sm" onclick="saveDoc('letters')">Save</button>
+            <button class="btn btn-sm" onclick="copyDoc('letters')">Copy</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteDoc('letters')">Delete</button>
+          </div>
+          <textarea id="letters-body" style="flex:1;resize:none;line-height:1.6;" placeholder="Write or hold Ctrl+Shift+Space to dictate your letter..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section class="page" id="page-notes">
+      <div class="split">
+        <div class="glass" style="display:flex;flex-direction:column;">
+          <div class="row-between">
+            <span style="font-weight:700;font-size:15px;">Notes</span>
+            <button class="btn btn-primary btn-sm" onclick="newDoc('notes')">+ New</button>
+          </div>
+          <div class="doc-list" id="notes-list"></div>
+        </div>
+        <div class="glass" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="row">
+            <input type="text" id="notes-title" placeholder="Note title..." style="font-size:17px;font-weight:700;background:transparent;border:none;padding:4px 0;" />
+            <button class="btn btn-emerald btn-sm" onclick="polishDoc('notes')">Smart Polish</button>
+            <button class="btn btn-primary btn-sm" onclick="saveDoc('notes')">Save</button>
+            <button class="btn btn-sm" onclick="copyDoc('notes')">Copy</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteDoc('notes')">Delete</button>
+          </div>
+          <textarea id="notes-body" style="flex:1;resize:none;line-height:1.6;" placeholder="Quick scratchpad, meeting notes, flowcharts, and tables..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUN LOG -->
+    <section class="page" id="page-runlog">
+      <div class="row-between mb-2">
+        <div>
+          <h2 class="page-title">Run log</h2>
+          <p class="subtitle" style="margin:0;">Local history of dictations, self-corrections, generated visuals, and errors.</p>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="clearLog()">Clear log</button>
+      </div>
+      <div id="runlog-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <!-- VOICE -->
+    <section class="page" id="page-voice">
+      <h2 class="page-title">Voice</h2>
+      <p class="subtitle">Select your microphone, check live input levels, and tune audio timeouts.</p>
+      <div class="glass">
+        <label class="field-label">Input Microphone</label>
+        <div class="row">
+          <select id="voice-mic-select" style="flex:1;"></select>
+          <button class="btn" onclick="refreshMics()">Refresh</button>
+        </div>
+        <div class="mt-3">
+          <div class="row-between mb-1">
+            <label class="field-label" style="margin:0;">Live Input Level Check</label>
+            <button class="btn btn-emerald btn-sm" id="btn-mic-test" onclick="toggleMicTest()">Start Mic Test</button>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="voice-meter-fill"></div></div>
+          <div id="voice-meter-msg" style="font-size:12px;color:var(--text-muted);margin-top:6px;">Click Start Mic Test and speak to verify your microphone.</div>
+        </div>
+        <div class="grid-2 mt-3">
+          <div>
+            <label class="field-label">Max Recording Timeout (seconds)</label>
+            <input type="number" id="voice-timeout" min="10" max="600" />
+          </div>
+          <div>
+            <label class="field-label">Live Chunk Interval (seconds)</label>
+            <input type="number" id="voice-chunk" step="0.2" min="1.0" max="8.0" />
+          </div>
+        </div>
+        <button class="btn btn-primary mt-2" onclick="saveVoiceSettings()">Save Voice Settings</button>
+      </div>
+    </section>
+
+    <!-- WORDS -->
+    <section class="page" id="page-words">
+      <h2 class="page-title">Words &amp; Dictionary</h2>
+      <p class="subtitle">Pre-installed with a <b>complete English dictionary from A to Z</b> and <b>an Indian names dictionary from A to Z</b>, plus your custom vocabulary.</p>
+      <div class="glass glass-emerald mb-2">
+        <div class="row-between mb-1">
+          <span class="section-label" style="margin:0;">English Dictionary Lookup</span>
+          <span class="chip chip-emerald" id="words-dict-count">Loading...</span>
+        </div>
+        <div class="row">
+          <input type="text" id="dict-lookup-input" class="mono" placeholder="Check spelling or prefix (e.g. dictat, prepone, yazat)..." onkeydown="if(event.key==='Enter')checkDict()" />
+          <button class="btn btn-primary" onclick="checkDict()">Check</button>
+          <button class="btn btn-emerald" id="btn-add-missing" style="display:none;" onclick="addMissingWord()">+ Add to Custom</button>
+        </div>
+        <div id="dict-lookup-result" style="font-size:12.5px;color:var(--text-sec);margin-top:10px;">Type any word to verify against 370k+ offline English words.</div>
+      </div>
+
+      <div class="glass">
+        <div class="row mb-2">
+          <input type="text" id="new-word-term" placeholder="Add term (name, jargon, Indian English, code ID)..." />
+          <input type="text" id="new-word-hint" placeholder="Optional note / meaning" />
+          <button class="btn btn-primary" onclick="addWord()">+ Add</button>
+        </div>
+        <input type="text" id="word-search" placeholder="Search custom vocabulary..." oninput="renderWords()" class="mb-2" />
+        <div id="words-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <h2 class="page-title">Settings</h2>
+      <p class="subtitle">Customize shortcuts, function keys, AI providers, cleanup prompts, and glass appearance.</p>
+
+      <div class="sub-tabs" id="settings-sub-tabs">
+        <button class="sub-tab active" data-sub="shortcuts" onclick="showSettingsSub('shortcuts')">Shortcuts &amp; F-Keys</button>
+        <button class="sub-tab" data-sub="general" onclick="showSettingsSub('general')">General</button>
+        <button class="sub-tab" data-sub="providers" onclick="showSettingsSub('providers')">Providers</button>
+        <button class="sub-tab" data-sub="prompts" onclick="showSettingsSub('prompts')">Prompts</button>
+        <button class="sub-tab" data-sub="advanced" onclick="showSettingsSub('advanced')">Meetings &amp; Advanced</button>
+      </div>
+
+      <!-- SHORTCUTS & CUSTOM FUNCTION KEY EDITOR -->
+      <div class="settings-pane" id="spane-shortcuts">
+        <div class="glass mb-2">
+          <div class="row-between mb-1">
+            <span class="section-label" style="margin:0;">Interactive Shortcut Editor (Click Record &amp; Press Any Key)</span>
+            <button class="btn btn-sm" onclick="resetDefaultShortcuts()">Reset Defaults</button>
+          </div>
+          <div id="shortcut-editor-rows"></div>
+          <div id="shortcut-conflict-warn" style="color:var(--warn);font-size:12px;margin-top:8px;"></div>
+        </div>
+
+        <div class="glass">
+          <div class="row-between mb-1">
+            <div>
+              <div class="section-label" style="margin:0;">Custom Function Key Macros (F1–F12)</div>
+              <div style="font-size:12px;color:var(--text-muted);">Bind any function key to run a custom AI rewrite prompt, visual generator, or dictation action globally.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addCustomFnKey()">+ Add Function Key</button>
+          </div>
+          <div id="custom-fn-list" class="mt-2" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <!-- GENERAL -->
+      <div class="settings-pane" id="spane-general" style="display:none;">
+        <div class="glass">
+          <div class="setting-row"><div><div class="setting-title">Live free-form typing while holding</div><div class="setting-desc">Stream words into active cursor while holding shortcut.</div></div><label class="toggle"><input type="checkbox" id="cfg-live_typing_while_holding" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Global scope for tap-to-toggle</div><div class="setting-desc">Trigger hands-free toggle from any Windows app.</div></div><label class="toggle"><input type="checkbox" id="cfg-toggle_global_scope" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Fn lock awareness (laptops)</div><div class="setting-desc">Account for laptop Fn-Lock state on F-key hints.</div></div><label class="toggle"><input type="checkbox" id="cfg-fn_lock_aware" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Show floating non-focusable pill</div><div class="setting-desc">WS_EX_NOACTIVATE recording indicator that never steals focus.</div></div><label class="toggle"><input type="checkbox" id="cfg-show_recording_pill" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Insertion method</div><div class="setting-desc">Automatic uses Unicode typing for short phrases and clipboard for long blocks.</div></div><select id="cfg-insertion_method" style="width:170px;"><option value="automatic">Automatic</option><option value="clipboard">Clipboard paste</option><option value="typing">Simulated typing</option></select></div>
+          <div class="setting-row"><div><div class="setting-title">Return to the original field</div><div class="setting-desc">Opt-in focus restoration when inserting text.</div></div><label class="toggle"><input type="checkbox" id="cfg-return_to_original_field" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Preserve clipboard after paste</div><div class="setting-desc">Restore your previous clipboard contents after insertion.</div></div><label class="toggle"><input type="checkbox" id="cfg-preserve_clipboard" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Keep in Windows clipboard history (Win+V)</div><div class="setting-desc">Off keeps Win+V history clean.</div></div><label class="toggle"><input type="checkbox" id="cfg-keep_in_clipboard_history" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Edit Mode (rewrite selected text)</div><div class="setting-desc">Highlight text + hold shortcut + speak an instruction.</div></div><label class="toggle"><input type="checkbox" id="cfg-edit_mode_enabled" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Edit Mode invocation</div></div><select id="cfg-edit_mode_trigger" style="width:170px;"><option value="automatic">Automatic</option><option value="win">Hold Win key</option></select></div>
+          <div class="setting-row"><div><div class="setting-title">Spoken visual triggers</div><div class="setting-desc">Detect spoken flowchart, table, and pie chart cues.</div></div><label class="toggle"><input type="checkbox" id="cfg-visual_triggers_enabled" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Auto-export PNG visuals</div><div class="setting-desc">Save charts to %APPDATA%\Clango\exports\.</div></div><label class="toggle"><input type="checkbox" id="cfg-visual_auto_export_png" /><span class="toggle-slider"></span></label></div>
+        </div>
+      </div>
+
+      <!-- PROVIDERS -->
+      <div class="settings-pane" id="spane-providers" style="display:none;">
+        <div class="glass">
+          <div class="section-label">Bring Your Own API Key (Zero Hardcoded Keys)</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Provider Preset</label>
+              <select id="cfg-provider" onchange="applyProviderPreset('cfg')">
+                <option value="groq">Groq (Recommended — Fast Free Tier)</option>
+                <option value="openai">OpenAI (Whisper + GPT-4o-mini)</option>
+                <option value="custom">Custom OpenAI-Compatible URL</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Request Timeout (seconds)</label>
+              <input type="number" id="cfg-request_timeout_sec" min="5" max="120" />
+            </div>
+          </div>
+          <div class="mt-2">
+            <div class="row-between mb-1">
+              <label class="field-label" style="margin:0;">API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
+              <button class="btn btn-emerald btn-sm" type="button" id="cfg-get-key-btn" onclick="openProviderKeyUrl('cfg')">Get Groq API Key ↗</button>
+            </div>
+            <div class="row" style="flex-wrap:wrap;">
+              <input type="text" id="cfg-api_key" class="mono" style="flex:1;min-width:200px;" placeholder="Paste your gsk_... or sk-... key here" autocomplete="off" spellcheck="false" />
+              <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('cfg-api_key')">Paste</button>
+              <button class="btn btn-sm" type="button" onclick="copyFromInput('cfg-api_key')">Copy</button>
+              <button class="btn btn-sm" type="button" onclick="cutFromInput('cfg-api_key')">Cut</button>
+              <button class="btn btn-sm" type="button" onclick="togglePass('cfg-api_key', this)">Hide</button>
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="field-label">Cleanup Engine (runs on EVERY computer)</label>
+            <select id="cfg-cleanup_engine">
+              <option value="llm">AI Smart Polish (Reconstructs Scrambled Words, Grammar &amp; Punctuation)</option>
+              <option value="builtin">Built-in Universal Engine (Offline — Runs on EVERY PC)</option>
+            </select>
+          </div>
+          <div class="mt-2">
+            <label class="field-label">Base URL</label>
+            <input type="text" id="cfg-base_url" class="mono" />
+          </div>
+          <div class="grid-2 mt-2">
+            <div>
+              <label class="field-label">Whisper Speech Model</label>
+              <select id="cfg-transcription_model">
+                <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (Fastest + Accurate)</option>
+                <option value="whisper-large-v3">whisper-large-v3 (Highest Accuracy)</option>
+                <option value="whisper-1">whisper-1 (OpenAI)</option>
+              </select>
+            </div>
+            <div><label class="field-label">Cleanup Model (auto-fallback on 404)</label><input type="text" id="cfg-cleanup_model" class="mono" placeholder="llama-3.1-8b-instant" /></div>
+          </div>
+          <div class="setting-row mt-1"><div><div class="setting-title">Enable Wispr Flow LLM Smart Cleanup</div><div class="setting-desc">Resolve self-corrections, remove fillers, add smart punctuation &amp; numbered lists.</div></div><label class="toggle"><input type="checkbox" id="cfg-enable_cleanup" /><span class="toggle-slider"></span></label></div>
+          <div class="row mt-2">
+            <button class="btn btn-emerald" onclick="testProviderKey('cfg')">Test Key</button>
+            <span id="cfg-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROMPTS -->
+      <div class="settings-pane" id="spane-prompts" style="display:none;">
+        <div class="glass">
+          <div class="row-between mb-1">
+            <span class="section-label" style="margin:0;">Dictation Cleanup Prompt (Wispr Flow Style)</span>
+            <button class="btn btn-sm" onclick="resetPrompts()">Reset Defaults</button>
+          </div>
+          <textarea id="cfg-cleanup_prompt" class="mono" rows="12"></textarea>
+          <label class="field-label mt-2">Edit Mode System Prompt</label>
+          <textarea id="cfg-edit_prompt" class="mono" rows="5"></textarea>
+        </div>
+      </div>
+
+      <!-- MEETINGS & ADVANCED -->
+      <div class="settings-pane" id="spane-advanced" style="display:none;">
+        <div class="glass mb-2">
+          <div class="section-label">Meetings</div>
+          <div class="setting-row"><div><div class="setting-title">Auto-save long dictations (&gt;20s) to Notes</div></div><label class="toggle"><input type="checkbox" id="cfg-meetings_auto_save_notes" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Include timestamps</div></div><label class="toggle"><input type="checkbox" id="cfg-meetings_include_timestamps" /><span class="toggle-slider"></span></label></div>
+          <label class="field-label mt-1">Meeting Summary Prompt</label>
+          <textarea id="cfg-meetings_summary_prompt" rows="3"></textarea>
+        </div>
+        <div class="glass">
+          <div class="section-label">Your Profile</div>
+          <div class="setting-row"><div><div class="setting-title">Your Name</div><div class="setting-desc">Used for Home greeting and automatic letter sign-offs.</div></div><input type="text" id="cfg-user_name" placeholder="e.g. Yajat Bhavsar" style="width:240px;" /></div>
+        </div>
+        <div class="glass mt-2">
+          <div class="section-label">Theme Modes</div>
+          <div class="theme-swatches mb-2" id="theme-swatches"></div>
+          <div class="section-label mt-2">Glassmorphism &amp; System</div>
+          <div class="setting-row"><div><div class="setting-title">Glass UI &amp; Acrylic backdrop</div><div class="setting-desc">Translucent Windows 10/11 Acrylic frosted glass behind Clango.</div></div><label class="toggle"><input type="checkbox" id="cfg-glass_ui_enabled" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Window glass opacity (<span id="opacity-lbl">95%</span>)</div></div><input type="range" id="cfg-glass_opacity" min="0.82" max="1.00" step="0.01" style="width:200px;" oninput="document.getElementById('opacity-lbl').textContent=Math.round(this.value*100)+'%';previewGlass(this.value)" /></div>
+          <div class="setting-row"><div><div class="setting-title">Dictation language code</div><div class="setting-desc">e.g. en, hi, auto</div></div><input type="text" id="cfg-language" class="mono" style="width:100px;" /></div>
+          <div class="setting-row"><div><div class="setting-title">Minimize to system tray on close</div></div><label class="toggle"><input type="checkbox" id="cfg-minimize_to_tray_on_close" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Debug logging</div></div><label class="toggle"><input type="checkbox" id="cfg-debug_logging" /><span class="toggle-slider"></span></label></div>
+          <div class="row mt-2">
+            <button class="btn" onclick="openFolder('config')">Open Config Folder</button>
+            <button class="btn" onclick="openFolder('exports')">Open Exports Folder</button>
+            <span style="flex:1;"></span>
+            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.0.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sticky-bar">
+        <span id="settings-hint" style="font-size:12.5px;color:var(--text-sec);">Saved locally at %APPDATA%\Clango\config.json</span>
+        <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SETUP WIZARD OVERLAY (Rock-solid in-page glassmorphism wizard) -->
+<div class="overlay" id="wizard-overlay">
+  <div class="wizard-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 28px;background:rgba(8,14,18,0.72);">
+      <div class="row"><img id="wiz-icon" src="../../assets/clango.png" style="width:26px;height:26px;border-radius:6px;" /><span class="brand-name">clango</span></div>
+      <span class="chip chip-emerald" id="wiz-step-badge">Step 1 of 4</span>
+    </div>
+    <div class="wizard-progress"><div class="wizard-progress-bar" id="wiz-progress-bar" style="width:25%;"></div></div>
+    <div class="wizard-body" id="wiz-body"></div>
+    <div class="wizard-footer">
+      <button class="btn" id="wiz-back-btn" onclick="wizStep(-1)">Back</button>
+      <div class="row">
+        <button class="btn btn-sm" onclick="closeWizard()">Skip for now</button>
+        <button class="btn btn-primary" id="wiz-next-btn" onclick="wizStep(1)">Get started</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const api = () => window.pywebview && window.pywebview.api;
+let STATE = {
+  config: {},
+  presets: {},
+  devices: [],
+  docs: { letters: [], notes: [] },
+  words: [],
+  run_log: [],
+  selectedDoc: { letters: null, notes: null },
+  visualType: 'flowchart',
+  currentVisual: null,
+  wizStep: 0,
+  wizData: {},
+  recordingKeyFor: null,
+  capturedKeys: [],
+  dictCount: 0,
+  indianCount: 0,
+  micTesting: false,
+  defaults: {},
+};
+
+const SHORTCUT_DEFS = [
+  { key: 'shortcut_hold', label: 'Hold-to-type' },
+  { key: 'shortcut_toggle', label: 'Hands-free toggle' },
+  { key: 'shortcut_paste_again', label: 'Paste again' },
+  { key: 'shortcut_flowchart', label: 'Flowchart' },
+  { key: 'shortcut_table', label: 'Table' },
+  { key: 'shortcut_pie', label: 'Pie chart' },
+  { key: 'shortcut_auto_visual', label: 'Auto-detect visual' },
+];
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let _hydratedOnce = false;
+
+function applyInitialState(data) {
+  if (!data || typeof data !== 'object') return;
+  _hydratedOnce = true;
+  STATE.config = data.config || {};
+  STATE.presets = data.presets || {};
+  STATE.devices = data.devices || [];
+  STATE.docs = data.docs || { letters: [], notes: [] };
+  STATE.words = data.words || [];
+  STATE.run_log = data.run_log || [];
+  STATE.defaults = data.defaults || {};
+  STATE.dictCount = data.dict_count || STATE.dictCount || 0;
+  STATE.indianCount = data.indian_count || STATE.indianCount || 0;
+
+  if (data.icon_data_url) {
+    const bi = document.getElementById('brand-icon');
+    const wi = document.getElementById('wiz-icon');
+    if (bi) bi.src = data.icon_data_url;
+    if (wi) wi.src = data.icon_data_url;
+  }
+
+  hydrateUI();
+  if (data.needs_setup) {
+    openWizard();
+  }
+}
+
+async function initApp() {
+  if (_hydratedOnce) return;
+  if (!api() || typeof api().get_initial_state !== 'function') {
+    setTimeout(initApp, 100);
+    return;
+  }
+  try {
+    const data = await api().get_initial_state();
+    applyInitialState(data);
+  } catch (err) {
+    console.error('initApp failed:', err);
+    setTimeout(initApp, 250);
+  }
+}
+
+window.addEventListener('pywebviewready', initApp);
+
+function renderHeroKeycaps() {
+  const c = STATE.config;
+  const hc = document.getElementById('hero-keycaps');
+  const rawHold = (c.shortcut_hold || 'Ctrl+Shift+Space').trim();
+  const parts = rawHold.split('+').map(p => p.trim()).filter(Boolean);
+  hc.innerHTML = parts.map((p, i) => `<span class="keycap ${i===parts.length-1?'keycap-accent':''}" style="font-size:15px;padding:7px 15px;">${esc(p)}</span>`).join('<span style="color:var(--text-muted);font-weight:800;font-size:16px;">+</span>') +
+    `<span style="color:var(--text-sec);font-size:12.5px;margin-left:10px;">${c.live_typing_while_holding ? 'Live free-form typing' : 'Hold &amp; release smart polish'}</span>`;
+
+  const grid = document.getElementById('home-shortcut-grid');
+  const items = [
+    [c.shortcut_toggle, 'Hands-free'],
+    [c.shortcut_paste_again, 'Paste again'],
+    [c.shortcut_flowchart, 'Flowchart'],
+    [c.shortcut_table, 'Table'],
+    [c.shortcut_pie, 'Pie chart'],
+    [c.shortcut_auto_visual, 'Auto visual'],
+  ];
+  grid.innerHTML = items.map(([k, l]) => `<div class="row"><span class="keycap ${String(k).startsWith('F')?'keycap-accent':''}" style="min-width:62px;font-size:11px;">${esc(k)}</span><span style="font-size:12.5px;color:var(--text-sec);">${esc(l)}</span></div>`).join('');
+}
+
+const THEME_LIST = [
+  { id: 'emerald', label: 'Emerald Glass', color: '#10B981' },
+  { id: 'ocean', label: 'Ocean Blue', color: '#0EA5E9' },
+  { id: 'violet', label: 'Royal Violet', color: '#8B5CF6' },
+  { id: 'amber', label: 'Amber Sunset', color: '#F59E0B' },
+  { id: 'rose', label: 'Rose Quartz', color: '#F43F5E' },
+  { id: 'mono', label: 'Minimal Mono', color: '#CBD5E1' },
+  { id: 'light', label: 'Light Frost', color: '#F8FAFC' },
+];
+
+function applyTheme(themeId, persist = false) {
+  const id = THEME_LIST.some(t => t.id === themeId) ? themeId : 'emerald';
+  document.body.dataset.theme = id;
+  STATE.config.theme = id;
+  const wrap = document.getElementById('theme-swatches');
+  if (wrap) {
+    wrap.innerHTML = THEME_LIST.map(t =>
+      `<button type="button" class="theme-swatch ${t.id===id?'active':''}" onclick="applyTheme('${t.id}', true)">` +
+      `<span class="swatch-dot" style="background:${t.color};border:1px solid rgba(128,128,128,0.4);"></span>${esc(t.label)}</button>`
+    ).join('');
+  }
+  const cur = THEME_LIST.find(t => t.id === id) || THEME_LIST[0];
+  const lbl = document.getElementById('theme-btn-label');
+  const dot = document.getElementById('theme-btn-dot');
+  if (lbl) lbl.textContent = `Theme: ${cur.label}`;
+  if (dot) dot.style.background = cur.color;
+
+  const popList = document.getElementById('theme-popover-list');
+  if (popList) {
+    popList.innerHTML = THEME_LIST.map(t =>
+      `<button type="button" class="theme-option ${t.id===id?'active':''}" onclick="selectThemeFromMenu('${t.id}')">` +
+      `<span class="swatch-dot" style="background:${t.color};border:1px solid rgba(128,128,128,0.45);"></span>${esc(t.label)}</button>`
+    ).join('');
+  }
+  if (persist && api()) {
+    api().set_config_key('theme', id);
+    toast(`Theme: ${cur.label}`);
+  }
+}
+
+function toggleThemeMenu(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById('theme-popover');
+  if (pop) pop.classList.toggle('open');
+}
+
+function selectThemeFromMenu(id) {
+  const pop = document.getElementById('theme-popover');
+  if (pop) pop.classList.remove('open');
+  applyTheme(id, true);
+}
+
+window.addEventListener('click', (e) => {
+  const wrap = document.getElementById('theme-menu-wrap');
+  const pop = document.getElementById('theme-popover');
+  if (pop && wrap && !wrap.contains(e.target)) pop.classList.remove('open');
+});
+
+function cycleTheme() {
+  const curId = STATE.config.theme || 'emerald';
+  const idx = THEME_LIST.findIndex(t => t.id === curId);
+  const next = THEME_LIST[(idx + 1) % THEME_LIST.length];
+  applyTheme(next.id, true);
+}
+
+function hydrateUI() {
+  const c = STATE.config;
+  applyTheme(c.theme || 'emerald', false);
+  const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
+  document.getElementById('api-banner').style.display = noKey ? 'flex' : 'none';
+  document.getElementById('home-provider-chip').textContent = 'Provider: ' + (c.provider || 'groq').toUpperCase();
+  document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'builtin' ? 'Cleanup: Built-in (Every PC)' : (c.enable_cleanup ? 'Cleanup: AI Smart Polish' : 'Cleanup: Basic');
+  document.getElementById('live-words-toggle').checked = !!c.live_words_preview;
+  document.getElementById('said-box').value = c.last_dictation || '';
+  updateDictChips(STATE.dictCount);
+  renderHeroKeycaps();
+
+  // Populate settings inputs
+  const greet = document.getElementById('home-greeting');
+  if (greet) {
+    const uname = (c.user_name || '').trim();
+    if (uname) { greet.textContent = `Welcome back, ${uname}`; greet.style.display = 'block'; }
+    else { greet.style.display = 'none'; }
+  }
+  ['user_name','provider','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
+    const el = document.getElementById('cfg-' + k);
+    if (el && c[k] !== undefined) el.value = c[k];
+  });
+  document.getElementById('opacity-lbl').textContent = Math.round((c.glass_opacity ?? 0.95) * 100) + '%';
+  ['live_typing_while_holding','toggle_global_scope','fn_lock_aware','show_recording_pill','return_to_original_field','preserve_clipboard','keep_in_clipboard_history','edit_mode_enabled','visual_triggers_enabled','visual_auto_export_png','enable_cleanup','meetings_auto_save_notes','meetings_include_timestamps','glass_ui_enabled','minimize_to_tray_on_close','debug_logging'].forEach(k => {
+    const el = document.getElementById('cfg-' + k);
+    if (el) el.checked = !!c[k];
+  });
+
+  renderShortcutEditor();
+  renderCustomFnKeys();
+  renderMicOptions();
+  renderDocs('letters');
+  renderDocs('notes');
+  renderRunLog();
+  renderWords();
+}
+
+function updateDictChips(count, indianCount) {
+  STATE.dictCount = count || STATE.dictCount;
+  if (indianCount !== undefined && indianCount !== null) STATE.indianCount = indianCount;
+  document.getElementById('home-dict-chip').textContent = 'Complete English dictionary A to Z · All Indian names A to Z';
+  document.getElementById('words-dict-count').textContent = 'Complete English dictionary A to Z · An Indian names dictionary from A to Z';
+}
+
+function showTab(tab, settingsSub) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+  if (settingsSub) showSettingsSub(settingsSub);
+  if (tab === 'runlog') renderRunLog();
+  if (tab === 'words') renderWords();
+  if (tab === 'voice') renderMicOptions();
+}
+
+function showSettingsSub(sub) {
+  document.querySelectorAll('#settings-sub-tabs .sub-tab').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+  document.querySelectorAll('.settings-pane').forEach(p => p.style.display = p.id === 'spane-' + sub ? 'block' : 'none');
+}
+
+/* Status callbacks called from Python */
+window.clangoEvent = function(evt, payload) {
+  if (evt === 'init_state') {
+    applyInitialState(payload);
+  } else if (evt === 'shortcut_updated') {
+    if (payload && payload.key) {
+      STATE.config[payload.key] = payload.value;
+    }
+    if (payload && payload.hold) {
+      STATE.config.shortcut_hold = payload.hold;
+    }
+    renderHeroKeycaps();
+    renderShortcutEditor();
+  } else if (evt === 'status') {
+    const pill = document.getElementById('header-status-pill');
+    pill.className = 'status-pill ' + (payload.state || '');
+    document.getElementById('header-status-text').textContent = payload.header || 'Ready';
+    document.getElementById('home-status-line').textContent = payload.message || 'Ready to dictate';
+    document.getElementById('home-wave').style.opacity = payload.state === 'listening' ? '1' : '0';
+    document.getElementById('btn-dictate').textContent = payload.state === 'listening' ? 'Stop Dictation' : 'Start Dictation';
+  } else if (evt === 'level') {
+    const bars = document.querySelectorAll('#home-wave span');
+    const lvl = Math.min(1, payload.level || 0);
+    [0.45, 0.85, 1, 0.72, 0.42].forEach((f, i) => {
+      if (bars[i]) bars[i].style.height = Math.max(4, Math.round(lvl * f * 18)) + 'px';
+    });
+    if (STATE.micTesting) {
+      document.getElementById('voice-meter-fill').style.width = Math.round(lvl * 100) + '%';
+    }
+  } else if (evt === 'dictation') {
+    document.getElementById('said-raw-box').value = payload.raw || payload.final || '';
+    document.getElementById('said-box').value = payload.final || '';
+    STATE.config.last_dictation = payload.final || '';
+    if (payload.log_entry) { STATE.run_log.unshift(payload.log_entry); renderRunLog(); }
+    // Keep Enhance on-demand so dictation stays instant and avoids extra API calls / 429 rate limits!
+  } else if (evt === 'dict_ready') {
+    updateDictChips(payload.count, payload.indian_count);
+  } else if (evt === 'visual') {
+    STATE.currentVisual = payload;
+    renderVisualStage(payload);
+    showTab('visuals');
+    if (payload.log_entry) { STATE.run_log.unshift(payload.log_entry); renderRunLog(); }
+  } else if (evt === 'toast') {
+    toast(payload.msg, !!payload.err);
+  } else if (evt === 'runlog_add') {
+    STATE.run_log.unshift(payload);
+    renderRunLog();
+  }
+};
+
+/* Home actions */
+async function toggleDictation() { await api().toggle_dictation(); }
+async function pasteAgain() { await api().paste_again(); }
+async function saveLiveWords() {
+  const v = document.getElementById('live-words-toggle').checked;
+  STATE.config.live_words_preview = v;
+  await api().set_config_key('live_words_preview', v);
+}
+async function clearSaid() {
+  document.getElementById('said-raw-box').value = '';
+  document.getElementById('said-box').value = '';
+  document.getElementById('enhance-box').value = '';
+  await api().set_config_key('last_dictation', '');
+}
+async function copyTextById(id) {
+  const t = (document.getElementById(id)?.value || '').trim();
+  if (t) { await api().copy_text(t); toast('Copied to clipboard'); }
+}
+async function runPolishTest() {
+  const raw = document.getElementById('said-raw-box').value.trim() || document.getElementById('said-box').value.trim();
+  if (!raw) { toast('Dictate or type something first', true); return; }
+  const mode = (document.getElementById('home-writing-mode')?.value) || 'normal';
+  document.getElementById('said-box').value = 'Formatting...';
+  if (mode !== 'normal') {
+    const res = await api().format_mode(raw, mode, '');
+    document.getElementById('said-box').value = res.text || '';
+    toast(`Formatted as ${mode.replace('_', ' ')}`);
+    return;
+  }
+  document.getElementById('enhance-box').value = 'Enhancing...';
+  const res = await api().polish_preview(raw);
+  document.getElementById('said-box').value = res.polished || '';
+  document.getElementById('enhance-box').value = res.enhanced || '';
+}
+async function formatDocMode(bucket, mode) {
+  const el = document.getElementById(bucket + '-body');
+  if (!el.value.trim()) { toast('Write or dictate something first', true); return; }
+  const res = await api().format_mode(el.value, mode, '');
+  el.value = res.text || el.value;
+  toast(`Formatted as ${mode.replace('_', ' ')}`);
+}
+async function runEnhance() {
+  const src = document.getElementById('said-box').value.trim() || document.getElementById('said-raw-box').value.trim();
+  if (!src) { toast('Dictate or type something first', true); return; }
+  document.getElementById('enhance-box').value = 'Enhancing...';
+  const res = await api().enhance_only(src);
+  document.getElementById('enhance-box').value = res.enhanced || '';
+  toast('Enhanced text ready');
+}
+
+/* Visuals Studio */
+function setVisualType(t) {
+  STATE.visualType = t;
+  document.querySelectorAll('#page-visuals .sub-tab').forEach(b => b.classList.toggle('active', b.dataset.vtype === t));
+}
+function fillVisualSample(t) {
+  setVisualType(t);
+  const samples = {
+    flowchart: 'make a flow chart step one capture audio step two transcribe speech step three smart polish step four insert at cursor',
+    table: 'columns are Provider, Speed, Price rows are Groq, Ultra Fast, Free tier; OpenAI, Fast, Paid',
+    pie: 'pie chart of work time: Coding fifty percent, Design thirty percent, Testing fifteen percent, Meetings five percent',
+  };
+  document.getElementById('visual-prompt').value = samples[t];
+  generateVisualNow();
+}
+async function generateVisualNow() {
+  const prompt = document.getElementById('visual-prompt').value.trim();
+  if (!prompt) { toast('Enter or dictate a visual description first', true); return; }
+  document.getElementById('visual-svg-stage').innerHTML = '<span style="color:var(--accent-bright);">Generating visual...</span>';
+  const res = await api().generate_visual(STATE.visualType, prompt);
+  if (!res.ok) {
+    document.getElementById('visual-svg-stage').innerHTML = `<span style="color:var(--warn);">${esc(res.error)}</span>`;
+    toast(res.error, true);
+    return;
+  }
+  STATE.currentVisual = res;
+  renderVisualStage(res);
+  if (res.log_entry) { STATE.run_log.unshift(res.log_entry); renderRunLog(); }
+  toast(`Generated ${res.type} & saved PNG`);
+}
+
+function renderVisualStage(v) {
+  const stage = document.getElementById('visual-svg-stage');
+  document.getElementById('visual-code-out').value = v.code || '';
+  document.getElementById('visual-png-path').textContent = v.png_path ? 'PNG saved: ' + v.png_path : '';
+  ['btn-vis-copy-img','btn-vis-copy-code','btn-vis-open-png','btn-vis-insert-note'].forEach(id => {
+    document.getElementById(id).disabled = false;
+  });
+
+  const spec = v.spec || {};
+  if (v.type === 'flowchart') {
+    const nodes = spec.nodes || [];
+    const bw = 270, bh = 46, gap = 32;
+    const h = 40 + nodes.length * bh + Math.max(0, nodes.length - 1) * gap;
+    let svg = `<svg width="340" height="${h}" viewBox="0 0 340 ${h}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#10B981"/></marker></defs>`;
+    nodes.forEach((n, i) => {
+      const y = 20 + i * (bh + gap);
+      const isEnd = n.kind === 'start' || n.kind === 'end';
+      const rx = isEnd ? 23 : 10;
+      const fill = isEnd ? 'rgba(16,185,129,0.26)' : 'rgba(255,255,255,0.07)';
+      const stroke = isEnd ? '#34D399' : 'rgba(255,255,255,0.22)';
+      svg += `<rect x="35" y="${y}" width="${bw}" height="${bh}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+      svg += `<text x="170" y="${y + 28}" text-anchor="middle" fill="#F2F7F9" font-family="Segoe UI" font-size="13" font-weight="600">${esc(n.label)}</text>`;
+      if (i < nodes.length - 1) {
+        svg += `<line x1="170" y1="${y + bh}" x2="170" y2="${y + bh + gap - 5}" stroke="#10B981" stroke-width="2" marker-end="url(#arr)"/>`;
+      }
+    });
+    svg += `</svg>`;
+    stage.innerHTML = svg;
+  } else if (v.type === 'table') {
+    const hdrs = spec.headers || [];
+    const rows = spec.rows || [];
+    stage.innerHTML = `<table class="vtable"><thead><tr>${hdrs.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${hdrs.map((_, i) => `<td>${esc(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  } else if (v.type === 'pie') {
+    const slices = spec.slices || [];
+    const colors = ['#10B981','#0D9488','#38BDF8','#94A3B8','#F59E0B','#14B8A6','#A78BFA','#F87171'];
+    const total = slices.reduce((a, s) => a + Math.max(0, Number(s.value) || 0), 0) || 1;
+    let angle = -Math.PI / 2;
+    let paths = '';
+    const cx = 110, cy = 110, r = 92;
+    slices.forEach((s, i) => {
+      const frac = Math.max(0, Number(s.value) || 0) / total;
+      const next = angle + frac * Math.PI * 2;
+      const large = frac > 0.5 ? 1 : 0;
+      const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+      const x2 = cx + r * Math.cos(next), y2 = cy + r * Math.sin(next);
+      const col = colors[i % colors.length];
+      if (frac >= 0.999) {
+        paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>`;
+      } else {
+        paths += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z" fill="${col}" stroke="#060B0F" stroke-width="2"/>`;
+      }
+      angle = next;
+    });
+    const legend = slices.map((s, i) => {
+      const pct = ((Math.max(0, Number(s.value)||0)/total)*100).toFixed(1);
+      return `<div class="row" style="justify-content:space-between;min-width:170px;font-size:12.5px;"><span class="row" style="gap:7px;"><span style="width:10px;height:10px;border-radius:3px;background:${colors[i%colors.length]};display:inline-block;"></span>${esc(s.label)}</span><b style="color:var(--text-sec);">${pct}%</b></div>`;
+    }).join('');
+    stage.innerHTML = `<div class="row" style="gap:24px;flex-wrap:wrap;justify-content:center;"><svg width="220" height="220" viewBox="0 0 220 220">${paths}</svg><div style="display:flex;flex-direction:column;gap:8px;">${legend}</div></div>`;
+  }
+}
+
+async function copyCurrentVisualImage() { if (STATE.currentVisual?.png_path) { const ok = await api().copy_image(STATE.currentVisual.png_path); toast(ok ? 'Copied PNG image to clipboard' : 'Could not copy image', !ok); } }
+async function copyCurrentVisualCode() { if (STATE.currentVisual?.code) { await api().copy_text(STATE.currentVisual.code); toast('Copied visual code'); } }
+async function openCurrentVisualPng() { if (STATE.currentVisual?.png_path) await api().open_path(STATE.currentVisual.png_path); }
+async function insertVisualToNote() {
+  if (!STATE.currentVisual?.code) return;
+  await api().create_doc('notes', STATE.currentVisual.title || 'Visual Note', STATE.currentVisual.code);
+  const st = await api().get_docs();
+  STATE.docs = st;
+  renderDocs('notes');
+  toast('Saved visual to Notes');
+}
+
+/* Letters & Notes */
+function renderDocs(bucket) {
+  const list = STATE.docs[bucket] || [];
+  if (list.length && !list.some(d => d.id === STATE.selectedDoc[bucket])) STATE.selectedDoc[bucket] = list[0].id;
+  const activeId = STATE.selectedDoc[bucket];
+  document.getElementById(bucket + '-list').innerHTML = list.map(d => `
+    <div class="doc-item ${d.id===activeId?'active':''}" onclick="selectDoc('${bucket}','${d.id}')">
+      <div class="doc-item-title">${esc(d.title || 'Untitled')}</div>
+      <div class="doc-item-date">${esc(d.updated || '')}</div>
+    </div>`).join('');
+  const cur = list.find(d => d.id === activeId);
+  document.getElementById(bucket + '-title').value = cur ? cur.title : '';
+  document.getElementById(bucket + '-body').value = cur ? cur.content : '';
+}
+function selectDoc(bucket, id) { STATE.selectedDoc[bucket] = id; renderDocs(bucket); }
+async function newDoc(bucket) {
+  const d = await api().create_doc(bucket, bucket === 'letters' ? 'New letter' : 'New note', '');
+  STATE.docs[bucket].unshift(d);
+  STATE.selectedDoc[bucket] = d.id;
+  renderDocs(bucket);
+}
+async function saveDoc(bucket) {
+  const id = STATE.selectedDoc[bucket];
+  if (!id) return;
+  const title = document.getElementById(bucket + '-title').value.trim() || 'Untitled';
+  const content = document.getElementById(bucket + '-body').value;
+  await api().update_doc(bucket, id, title, content);
+  const d = STATE.docs[bucket].find(x => x.id === id);
+  if (d) { d.title = title; d.content = content; }
+  renderDocs(bucket);
+  toast('Saved ' + bucket.slice(0, -1));
+}
+async function deleteDoc(bucket) {
+  const id = STATE.selectedDoc[bucket];
+  if (!id) return;
+  await api().delete_doc(bucket, id);
+  STATE.docs[bucket] = STATE.docs[bucket].filter(x => x.id !== id);
+  STATE.selectedDoc[bucket] = null;
+  renderDocs(bucket);
+  toast('Deleted');
+}
+async function copyDoc(bucket) { await api().copy_text(document.getElementById(bucket + '-body').value); toast('Copied document'); }
+async function polishDoc(bucket) {
+  const el = document.getElementById(bucket + '-body');
+  if (!el.value.trim()) return;
+  const res = await api().polish_preview(el.value);
+  el.value = res.polished || el.value;
+  toast('Smart polished document');
+}
+
+/* Run log */
+function renderRunLog() {
+  const box = document.getElementById('runlog-container');
+  const items = STATE.run_log || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="glass" style="text-align:center;color:var(--text-sec);padding:34px;">No entries yet. Hold your shortcut and speak to see activity here.</div>';
+    return;
+  }
+  box.innerHTML = items.slice(0, 80).map((e, idx) => {
+    const chipCls = e.status === 'error' ? 'chip-danger' : (e.status === 'warning' ? 'chip-warn' : 'chip-emerald');
+    const txt = e.error || e.text || e.visual_code || '';
+    const vBadge = e.visual_type ? ` · ${e.visual_type.toUpperCase()}` : '';
+    return `<div class="glass" style="padding:14px 18px;">
+      <div class="row-between">
+        <div class="row" style="flex-wrap:wrap;">
+          <span class="chip ${chipCls}">${esc((e.kind||'run').toUpperCase() + vBadge)}</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-family:Consolas,monospace;">${esc(e.timestamp)}</span>
+          ${e.duration_sec ? `<span style="font-size:11.5px;color:var(--text-muted);">${e.duration_sec}s</span>` : ''}
+          ${e.target_app ? `<span style="font-size:11.5px;color:var(--text-sec);">${esc(e.target_app.slice(0,32))}</span>` : ''}
+        </div>
+        <div class="row">
+          ${txt ? `<button class="btn btn-sm" onclick="copyLog(${idx})">Copy</button>` : ''}
+          ${e.png_path ? `<button class="btn btn-emerald btn-sm" onclick="api().open_path('${esc(e.png_path).replace(/\\/g,'\\\\')}')">Open PNG</button>` : ''}
+          ${e.visual_type && e.source_prompt ? `<button class="btn btn-sm" onclick="regenLog(${idx})">Regenerate</button>` : ''}
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:${e.status==='error'?'#FCA5A5':'var(--text)'};white-space:pre-wrap;user-select:text;">${esc(txt)}</div>
+    </div>`;
+  }).join('');
+}
+async function copyLog(i) { const e = STATE.run_log[i]; await api().copy_text(e.visual_code || e.text || e.error || ''); toast('Copied'); }
+async function regenLog(i) {
+  const e = STATE.run_log[i];
+  document.getElementById('visual-prompt').value = e.source_prompt;
+  setVisualType(e.visual_type);
+  showTab('visuals');
+  generateVisualNow();
+}
+async function clearLog() { await api().clear_log(); STATE.run_log = []; renderRunLog(); toast('Run log cleared'); }
+
+/* Voice */
+function renderMicOptions() {
+  const sel = document.getElementById('voice-mic-select');
+  sel.innerHTML = STATE.devices.map(([idx, name]) => `<option value="${esc(name)}" ${name===STATE.config.microphone_name?'selected':''}>${esc(name)}</option>`).join('');
+  document.getElementById('voice-timeout').value = STATE.config.audio_timeout_sec ?? 120;
+  document.getElementById('voice-chunk').value = STATE.config.live_chunk_sec ?? 2.2;
+}
+async function refreshMics() {
+  STATE.devices = await api().list_mics();
+  renderMicOptions();
+  toast('Microphones refreshed');
+}
+async function toggleMicTest() {
+  const btn = document.getElementById('btn-mic-test');
+  const msg = document.getElementById('voice-meter-msg');
+  if (STATE.micTesting) {
+    await api().stop_mic_test();
+    STATE.micTesting = false;
+    btn.textContent = 'Start Mic Test';
+    document.getElementById('voice-meter-fill').style.width = '0%';
+    msg.textContent = 'Mic test stopped.';
+  } else {
+    const name = document.getElementById('voice-mic-select').value;
+    const res = await api().start_mic_test(name);
+    if (!res.ok) { msg.textContent = res.error; msg.style.color = 'var(--danger)'; return; }
+    STATE.micTesting = true;
+    btn.textContent = 'Stop Mic Test';
+    msg.textContent = 'Listening locally... speak to watch the meter.';
+    msg.style.color = 'var(--accent-bright)';
+  }
+}
+async function saveVoiceSettings() {
+  const micName = document.getElementById('voice-mic-select').value;
+  const timeout = parseInt(document.getElementById('voice-timeout').value) || 120;
+  const chunk = parseFloat(document.getElementById('voice-chunk').value) || 2.2;
+  await api().save_voice(micName, timeout, chunk);
+  STATE.config.microphone_name = micName;
+  STATE.config.audio_timeout_sec = timeout;
+  STATE.config.live_chunk_sec = chunk;
+  toast('Voice settings saved');
+}
+
+/* Words & Dictionary */
+async function checkDict() {
+  const w = document.getElementById('dict-lookup-input').value.trim();
+  const out = document.getElementById('dict-lookup-result');
+  const btn = document.getElementById('btn-add-missing');
+  btn.style.display = 'none';
+  if (!w) return;
+  const res = await api().dict_check(w);
+  if (res.found) {
+    const cats = res.indian_categories?.length ? ` [${res.indian_categories.join(', ')}]` : '';
+    const pref = res.prefixes?.length > 1 ? ` · Matches: ${res.prefixes.slice(0,10).join(', ')}` : '';
+    out.innerHTML = `<span style="color:var(--accent-bright);font-weight:700;">"${esc(w)}" is in the dictionary${esc(cats)}.</span>${esc(pref)}`;
+  } else {
+    const sg = res.suggestions?.length ? `Did you mean: <b>${res.suggestions.map(esc).join(', ')}</b>` : 'No close English matches.';
+    out.innerHTML = `<span style="color:var(--warn);font-weight:700;">"${esc(w)}" not found in base dictionary.</span> ${sg}`;
+    btn.style.display = 'inline-flex';
+  }
+}
+async function addMissingWord() {
+  const w = document.getElementById('dict-lookup-input').value.trim();
+  if (!w) return;
+  const entry = await api().add_word(w, 'Added from lookup');
+  STATE.words.push(entry);
+  document.getElementById('btn-add-missing').style.display = 'none';
+  renderWords();
+  toast(`Added "${w}" to custom words`);
+}
+async function addWord() {
+  const t = document.getElementById('new-word-term').value.trim();
+  const h = document.getElementById('new-word-hint').value.trim();
+  if (!t) return;
+  const entry = await api().add_word(t, h);
+  STATE.words.push(entry);
+  document.getElementById('new-word-term').value = '';
+  document.getElementById('new-word-hint').value = '';
+  renderWords();
+  toast(`Added "${t}"`);
+}
+async function deleteWord(id) {
+  await api().delete_word(id);
+  STATE.words = STATE.words.filter(w => w.id !== id);
+  renderWords();
+}
+function renderWords() {
+  const q = (document.getElementById('word-search').value || '').trim().toLowerCase();
+  const items = STATE.words.filter(w => !q || (w.term||'').toLowerCase().includes(q) || (w.hint||'').toLowerCase().includes(q));
+  document.getElementById('words-list').innerHTML = items.map(w => `
+    <div class="glass-soft row-between">
+      <div><b style="font-family:Consolas,monospace;color:var(--accent-bright);">${esc(w.term)}</b>${w.hint?`<span style="color:var(--text-sec);font-size:12px;"> — ${esc(w.hint)}</span>`:''}</div>
+      <button class="btn btn-danger btn-sm" onclick="deleteWord('${w.id}')">Delete</button>
+    </div>`).join('');
+}
+
+/* Custom Function Key Editor & Press-Keys-Then-Click-Set Recorder */
+function _recorderControls(target, currentVal, isBig = false) {
+  const isRec = STATE.recordingKeyFor === target;
+  if (!isRec) {
+    return `<span class="keycap ${String(currentVal).startsWith('F')?'keycap-accent':''}" style="min-width:${isBig?'120px':'80px'};">${esc(currentVal || 'Unbound')}</span>
+      <button class="btn btn-sm" onclick="startRecordKey('${target}')">Edit</button>`;
+  }
+  const preview = STATE.capturedKeys.length ? STATE.capturedKeys.join(' + ') : 'Press your keys...';
+  return `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+    <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+      <span class="keycap key-recording" style="min-width:130px;">${esc(preview)}</span>
+      <button class="btn btn-primary btn-sm" onclick="finalizeRecordedKey()">Set</button>
+      <button class="btn btn-sm" onclick="cancelRecordKey()">Cancel</button>
+    </div>
+    <span style="font-size:10.5px;color:var(--accent-bright);">Click Set to finalize the shortcut keys</span>
+  </div>`;
+}
+
+function renderShortcutEditor() {
+  const box = document.getElementById('shortcut-editor-rows');
+  box.innerHTML = SHORTCUT_DEFS.map(s => {
+    const val = STATE.config[s.key] || '';
+    return `<div class="setting-row">
+      <div class="setting-title">${esc(s.label)}</div>
+      <div class="row" style="align-items:flex-start;">${_recorderControls(s.key, val, true)}</div>
+    </div>`;
+  }).join('');
+  checkShortcutConflicts();
+}
+
+function renderCustomFnKeys() {
+  const list = STATE.config.custom_fn_keys || [];
+  const box = document.getElementById('custom-fn-list');
+  if (!list.length) {
+    box.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;">No custom function keys added yet. Click <b>+ Add Function Key</b> to bind F1–F12 or any custom key combo.</div>';
+    return;
+  }
+  box.innerHTML = list.map((fn, idx) => {
+    return `<div class="glass-soft" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="row" style="flex-wrap:wrap;align-items:flex-start;">
+        <div class="row" style="gap:6px;">${_recorderControls('custom:' + idx, fn.key || 'F6', false)}</div>
+        <input type="text" value="${esc(fn.label||'')}" placeholder="Label" style="flex:1;min-width:140px;" onchange="updateCustomFn(${idx},'label',this.value)" />
+        <select style="width:170px;" onchange="updateCustomFn(${idx},'action',this.value)">
+          <option value="ai_prompt" ${fn.action==='ai_prompt'?'selected':''}>AI Prompt on Selection</option>
+          <option value="flowchart" ${fn.action==='flowchart'?'selected':''}>Insert Flowchart</option>
+          <option value="table" ${fn.action==='table'?'selected':''}>Insert Table</option>
+          <option value="pie" ${fn.action==='pie'?'selected':''}>Insert Pie Chart</option>
+          <option value="toggle" ${fn.action==='toggle'?'selected':''}>Toggle Dictation</option>
+          <option value="paste_again" ${fn.action==='paste_again'?'selected':''}>Paste Again</option>
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="removeCustomFn(${idx})">Remove</button>
+      </div>
+      ${fn.action==='ai_prompt'?`<input type="text" value="${esc(fn.prompt||'')}" placeholder="Instruction for selected text (e.g. Make this a concise bullet list)" onchange="updateCustomFn(${idx},'prompt',this.value)" />`:''}
+    </div>`;
+  }).join('');
+}
+
+function addCustomFnKey() {
+  if (!STATE.config.custom_fn_keys) STATE.config.custom_fn_keys = [];
+  STATE.config.custom_fn_keys.push({ id: 'fn_' + Date.now(), key: 'F11', label: 'New Macro', action: 'ai_prompt', prompt: 'Rewrite clearly and concisely.' });
+  renderCustomFnKeys();
+}
+function updateCustomFn(idx, field, val) { STATE.config.custom_fn_keys[idx][field] = val; renderCustomFnKeys(); }
+function removeCustomFn(idx) { STATE.config.custom_fn_keys.splice(idx, 1); renderCustomFnKeys(); }
+
+function startRecordKey(target) {
+  STATE.recordingKeyFor = target;
+  STATE.capturedKeys = [];
+  if (api()) api().set_hotkey_paused(true);
+  renderShortcutEditor();
+  renderCustomFnKeys();
+  if (STATE.wizStep === 2 && document.getElementById('wizard-overlay').classList.contains('open')) renderWizard();
+}
+
+function cancelRecordKey() {
+  STATE.recordingKeyFor = null;
+  STATE.capturedKeys = [];
+  if (api()) api().set_hotkey_paused(false);
+  renderShortcutEditor();
+  renderCustomFnKeys();
+  if (STATE.wizStep === 2 && document.getElementById('wizard-overlay').classList.contains('open')) renderWizard();
+}
+
+async function finalizeRecordedKey() {
+  if (!STATE.recordingKeyFor) return;
+  const combo = STATE.capturedKeys.join('+');
+  const target = STATE.recordingKeyFor;
+  STATE.recordingKeyFor = null;
+  STATE.capturedKeys = [];
+  if (api()) api().set_hotkey_paused(false);
+  if (!combo) {
+    toast('Press at least one key before clicking Set', true);
+    renderShortcutEditor(); renderCustomFnKeys();
+    return;
+  }
+  if (target.startsWith('custom:')) {
+    const idx = parseInt(target.split(':')[1]);
+    if (STATE.config.custom_fn_keys[idx]) STATE.config.custom_fn_keys[idx].key = combo;
+    renderCustomFnKeys();
+    if (api()) await api().save_full_config(STATE.config);
+  } else if (target.startsWith('wiz:')) {
+    const k = target.split(':')[1];
+    STATE.wizData[k] = combo;
+    STATE.config[k] = combo;
+    renderHeroKeycaps();
+    renderShortcutEditor();
+    if (api()) await api().save_shortcut(k, combo);
+    renderWizard();
+  } else {
+    STATE.config[target] = combo;
+    renderHeroKeycaps();
+    renderShortcutEditor();
+    if (api()) {
+      const res = await api().save_shortcut(target, combo);
+      if (res && res.hold) {
+        STATE.config.shortcut_hold = res.hold;
+        renderHeroKeycaps();
+      }
+    }
+  }
+  toast(`Shortcut set to ${combo}`);
+}
+
+function normalizeEventKey(e) {
+  const code = e.code || '';
+  const k = e.key || '';
+  if (code === 'ControlLeft' || code === 'ControlRight' || k === 'Control') return 'Ctrl';
+  if (code === 'ShiftLeft' || code === 'ShiftRight' || k === 'Shift') return 'Shift';
+  if (code === 'AltLeft' || code === 'AltRight' || k === 'Alt' || k === 'AltGraph') return 'Alt';
+  if (code === 'MetaLeft' || code === 'MetaRight' || k === 'Meta' || k === 'OS') return 'Win';
+  if (code === 'Space' || k === ' ') return 'Space';
+  if (/^F\d{1,2}$/i.test(code)) return code.toUpperCase();
+  if (/^F\d{1,2}$/i.test(k)) return k.toUpperCase();
+  if (/^Key([A-Z])$/.test(code)) return code.slice(3);
+  if (/^Digit(\d)$/.test(code)) return code.slice(5);
+  if (/^Numpad(\d)$/.test(code)) return 'Num' + code.slice(6);
+  const map = {
+    Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+    Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
+    Tab: 'Tab', Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert',
+    Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn', CapsLock: 'CapsLock',
+    ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+    Pause: 'Pause', ScrollLock: 'ScrollLock', PrintScreen: 'PrintScreen',
+  };
+  if (map[code]) return map[code];
+  if (k.length === 1) return k.toUpperCase();
+  return k || null;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!STATE.recordingKeyFor) return;
+  if (e.key === 'Escape') { e.preventDefault(); cancelRecordKey(); return; }
+  e.preventDefault();
+  e.stopPropagation();
+  const tok = normalizeEventKey(e);
+  if (!tok) return;
+  if (!STATE.capturedKeys.includes(tok)) {
+    // Keep modifiers cleanly ordered first, then pressed keys in order
+    STATE.capturedKeys.push(tok);
+    const modOrder = ['Ctrl', 'Shift', 'Alt', 'Win'];
+    STATE.capturedKeys.sort((a, b) => {
+      const ia = modOrder.indexOf(a), ib = modOrder.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
+    renderShortcutEditor();
+    renderCustomFnKeys();
+    if (STATE.wizStep === 2 && document.getElementById('wizard-overlay').classList.contains('open')) renderWizard();
+  }
+}, true);
+
+function checkShortcutConflicts() {
+  const seen = {};
+  const dups = [];
+  SHORTCUT_DEFS.forEach(s => {
+    const v = (STATE.config[s.key] || '').toLowerCase();
+    if (!v) return;
+    if (seen[v]) dups.push(`${seen[v]} & ${s.label} (${STATE.config[s.key]})`);
+    seen[v] = s.label;
+  });
+  document.getElementById('shortcut-conflict-warn').textContent = dups.length ? 'Conflict detected: ' + dups.join(', ') : '';
+}
+
+function resetDefaultShortcuts() {
+  Object.assign(STATE.config, {
+    shortcut_hold: 'Ctrl+Shift+Space',
+    shortcut_toggle: 'Ctrl+Alt+Space',
+    shortcut_paste_again: 'Ctrl+Alt+V',
+    shortcut_flowchart: 'F7',
+    shortcut_table: 'F8',
+    shortcut_pie: 'F9',
+    shortcut_auto_visual: 'F10',
+  });
+  renderShortcutEditor();
+  renderHeroKeycaps();
+  if (api()) api().save_full_config(STATE.config);
+  toast('Shortcuts reset to defaults');
+}
+
+/* Settings save & helpers */
+function openProviderKeyUrl(prefix) {
+  const el = document.getElementById(prefix + '-provider');
+  const p = el ? el.value : (STATE.config.provider || 'groq');
+  const url = p === 'openai' ? 'https://platform.openai.com/api-keys' : 'https://console.groq.com/keys';
+  if (api() && typeof api().open_url === 'function') {
+    api().open_url(url);
+  } else {
+    window.open(url, '_blank');
+  }
+  toast(p === 'openai' ? 'Opening OpenAI API keys...' : 'Opening console.groq.com/keys...');
+}
+
+function applyProviderPreset(prefix) {
+  const p = document.getElementById(prefix + '-provider').value;
+  const pr = STATE.presets[p];
+  if (!pr) return;
+  document.getElementById(prefix + '-base_url').value = pr.base_url;
+  document.getElementById(prefix + '-transcription_model').value = pr.transcription_model;
+  document.getElementById(prefix + '-cleanup_model').value = pr.cleanup_model;
+  const btn = document.getElementById(prefix + '-get-key-btn');
+  if (btn) {
+    btn.textContent = p === 'openai' ? 'Get OpenAI API Key ↗' : (p === 'groq' ? 'Get Groq API Key ↗' : 'Local Endpoint Docs ↗');
+    btn.style.display = p === 'custom' ? 'none' : 'inline-flex';
+  }
+}
+function togglePass(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const hide = el.type === 'text';
+  el.type = hide ? 'password' : 'text';
+  btn.textContent = hide ? 'Show' : 'Hide';
+}
+async function copyFromInput(id) {
+  const el = document.getElementById(id);
+  if (!el || !el.value) { toast('Nothing to copy', true); return; }
+  if (api() && typeof api().copy_text === 'function') {
+    await api().copy_text(el.value);
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(el.value);
+  }
+  toast('Copied API key');
+}
+async function cutFromInput(id) {
+  const el = document.getElementById(id);
+  if (!el || !el.value) { toast('Nothing to cut', true); return; }
+  if (api() && typeof api().copy_text === 'function') {
+    await api().copy_text(el.value);
+  }
+  el.value = '';
+  if (id === 'wiz-api_key') STATE.wizData.api_key = '';
+  if (id === 'cfg-api_key') STATE.config.api_key = '';
+  el.focus();
+  toast('Cut API key');
+}
+async function pasteIntoInput(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let txt = '';
+  try {
+    if (api() && typeof api().read_clipboard === 'function') {
+      txt = await api().read_clipboard();
+    } else if (navigator.clipboard && navigator.clipboard.readText) {
+      txt = await navigator.clipboard.readText();
+    }
+  } catch (err) {
+    console.error('pasteIntoInput error:', err);
+  }
+  txt = (txt || '').trim();
+  if (!txt) {
+    toast('Clipboard is empty', true);
+    return;
+  }
+  el.value = txt;
+  el.focus();
+  if (id === 'wiz-api_key') STATE.wizData.api_key = txt;
+  if (id === 'cfg-api_key') STATE.config.api_key = txt;
+  toast('Pasted API key');
+}
+async function testProviderKey(prefix) {
+  const msg = document.getElementById(prefix + '-test-msg');
+  msg.textContent = 'Testing connection...';
+  msg.style.color = 'var(--text-sec)';
+  const res = await api().test_key({
+    provider: document.getElementById(prefix + '-provider').value,
+    api_key: document.getElementById(prefix + '-api_key').value.trim(),
+    base_url: document.getElementById(prefix + '-base_url').value.trim(),
+  });
+  msg.textContent = res.message;
+  msg.style.color = res.ok ? 'var(--accent-bright)' : 'var(--danger)';
+}
+function resetPrompts() {
+  document.getElementById('cfg-cleanup_prompt').value = STATE.defaults.cleanup_prompt || '';
+  document.getElementById('cfg-edit_prompt').value = STATE.defaults.edit_prompt || '';
+  toast('Prompts reset (click Save settings)');
+}
+async function previewGlass(val) {
+  const enabled = document.getElementById('cfg-glass_ui_enabled').checked;
+  await api().preview_glass(enabled, parseFloat(val));
+}
+async function openFolder(which) { await api().open_folder(which); }
+
+async function saveSettings() {
+  const c = STATE.config;
+  ['user_name','provider','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language'].forEach(k => {
+    const el = document.getElementById('cfg-' + k);
+    if (el) c[k] = el.value;
+  });
+  c.request_timeout_sec = parseInt(document.getElementById('cfg-request_timeout_sec').value) || 30;
+  c.glass_opacity = parseFloat(document.getElementById('cfg-glass_opacity').value) || 0.94;
+  ['live_typing_while_holding','toggle_global_scope','fn_lock_aware','show_recording_pill','return_to_original_field','preserve_clipboard','keep_in_clipboard_history','edit_mode_enabled','visual_triggers_enabled','visual_auto_export_png','enable_cleanup','meetings_auto_save_notes','meetings_include_timestamps','glass_ui_enabled','minimize_to_tray_on_close','debug_logging'].forEach(k => {
+    const el = document.getElementById('cfg-' + k);
+    if (el) c[k] = !!el.checked;
+  });
+  await api().save_full_config(c);
+  hydrateUI();
+  document.getElementById('settings-hint').textContent = 'All settings saved & hotkeys reloaded.';
+  toast('Settings saved');
+}
+
+/* Rock-Solid In-Page Setup Wizard */
+function openWizard() {
+  STATE.wizStep = 0;
+  STATE.wizData = {
+    user_name: STATE.config.user_name || '',
+    provider: STATE.config.provider || 'groq',
+    api_key: STATE.config.api_key || '',
+    base_url: STATE.config.base_url || 'https://api.groq.com/openai/v1',
+    transcription_model: STATE.config.transcription_model || 'whisper-large-v3-turbo',
+    cleanup_model: STATE.config.cleanup_model || 'llama-3.1-8b-instant',
+    shortcut_hold: STATE.config.shortcut_hold || 'Ctrl+Shift+Space',
+    shortcut_toggle: STATE.config.shortcut_toggle || 'Ctrl+Alt+Space',
+    microphone_name: STATE.config.microphone_name || 'System Default',
+    live_typing_while_holding: !!STATE.config.live_typing_while_holding,
+    preserve_clipboard: STATE.config.preserve_clipboard !== false,
+  };
+  document.getElementById('wizard-overlay').classList.add('open');
+  renderWizard();
+}
+function closeWizard() {
+  document.getElementById('wizard-overlay').classList.remove('open');
+  STATE.recordingKeyFor = null;
+}
+function captureWizFields() {
+  const map = ['user_name','provider','api_key','base_url','transcription_model','cleanup_model','microphone_name'];
+  map.forEach(k => { const el = document.getElementById('wiz-' + k); if (el) STATE.wizData[k] = el.value; });
+  ['live_typing_while_holding','preserve_clipboard'].forEach(k => {
+    const el = document.getElementById('wiz-' + k); if (el) STATE.wizData[k] = !!el.checked;
+  });
+}
+async function wizStep(delta) {
+  captureWizFields();
+  const next = STATE.wizStep + delta;
+  if (next < 0) return;
+  if (next > 3) {
+    Object.assign(STATE.config, STATE.wizData, { setup_completed: true });
+    await api().save_full_config(STATE.config);
+    closeWizard();
+    hydrateUI();
+    toast('Clango is ready! Hold your shortcut to dictate.');
+    return;
+  }
+  STATE.wizStep = next;
+  renderWizard();
+}
+function renderWizard() {
+  const s = STATE.wizStep;
+  const w = STATE.wizData;
+  document.getElementById('wiz-step-badge').textContent = `Step ${s+1} of 4`;
+  document.getElementById('wiz-progress-bar').style.width = ((s+1)*25) + '%';
+  document.getElementById('wiz-back-btn').style.visibility = s === 0 ? 'hidden' : 'visible';
+  document.getElementById('wiz-next-btn').textContent = s === 0 ? 'Get started' : (s === 3 ? 'Finish & Start Clango' : 'Continue');
+
+  const body = document.getElementById('wiz-body');
+  if (s === 0) {
+    body.innerHTML = `
+      <h2 style="font-size:28px;font-weight:800;letter-spacing:-0.8px;">Welcome to Clango v1.0</h2>
+      <p style="color:var(--text-sec);font-size:14px;margin:6px 0 16px;"><b>Clango by Yajat Bhavsar</b> — fast voice dictation, visuals &amp; offline dictionaries.</p>
+      <label class="field-label">Your Name (for personalized greeting &amp; letter sign-offs)</label>
+      <input type="text" id="wiz-user_name" class="mb-2" value="${esc(w.user_name || '')}" placeholder="Enter your name..." />
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="glass-soft"><b style="color:var(--accent-bright);">Smart Self-Correction &amp; Punctuation</b><div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">"send the draft to Rohan sorry I mean Priya at 11 am" → <b>"Send the draft to Priya at 11 AM."</b></div></div>
+        <div class="glass-soft"><b style="color:var(--accent-bright);">Interactive Flowcharts, Tables &amp; Pie Charts</b><div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">Press F7, F8, F9, or F10 — or speak a trigger — to generate crisp visuals &amp; PNGs.</div></div>
+        <div class="glass-soft"><b style="color:var(--accent-bright);">370,105-word Offline English Dictionary</b><div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">dwyl/english-words is pre-installed inside Clango.exe. Zero Python or external runtimes needed.</div></div>
+        <div class="glass-soft"><b style="color:var(--accent-bright);">Bring Your Own API Key</b><div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">No subscriptions, no telemetry. Stored strictly at %APPDATA%\\Clango\\config.json.</div></div>
+      </div>`;
+  } else if (s === 1) {
+    body.innerHTML = `
+      <h2 style="font-size:22px;font-weight:750;">Provider &amp; API Key</h2>
+      <p style="color:var(--text-sec);font-size:12.5px;margin:4px 0 16px;">Groq offers a super-fast free tier for Whisper + Llama cleanup.</p>
+      <label class="field-label">Provider</label>
+      <select id="wiz-provider" onchange="applyProviderPreset('wiz')" class="mb-2">
+        <option value="groq" ${w.provider==='groq'?'selected':''}>Groq (Recommended)</option>
+        <option value="openai" ${w.provider==='openai'?'selected':''}>OpenAI</option>
+        <option value="custom" ${w.provider==='custom'?'selected':''}>Custom OpenAI-Compatible URL</option>
+      </select>
+      <div class="row-between mb-1">
+        <label class="field-label" style="margin:0;">API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
+        <button class="btn btn-emerald btn-sm" type="button" id="wiz-get-key-btn" style="display:${w.provider==='custom'?'none':'inline-flex'};" onclick="openProviderKeyUrl('wiz')">${w.provider==='openai'?'Get OpenAI API Key ↗':'Get Groq API Key ↗'}</button>
+      </div>
+      <div class="row mb-2" style="flex-wrap:wrap;">
+        <input type="text" id="wiz-api_key" class="mono" style="flex:1;min-width:200px;" value="${esc(w.api_key)}" placeholder="Paste your gsk_... or sk-... key here" autocomplete="off" spellcheck="false" />
+        <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('wiz-api_key')">Paste</button>
+        <button class="btn btn-sm" type="button" onclick="copyFromInput('wiz-api_key')">Copy</button>
+        <button class="btn btn-sm" type="button" onclick="cutFromInput('wiz-api_key')">Cut</button>
+        <button class="btn btn-sm" type="button" onclick="togglePass('wiz-api_key', this)">Hide</button>
+      </div>
+      <div class="mb-2" style="font-size:11.5px;color:var(--text-sec);">Tip: Groq offers a fast free tier — no extra downloads or local models required on any PC.</div>
+      <label class="field-label">Base URL</label>
+      <input type="text" id="wiz-base_url" class="mono mb-2" value="${esc(w.base_url)}" />
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Whisper Speech Model</label>
+          <select id="wiz-transcription_model">
+            <option value="whisper-large-v3-turbo" ${w.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fastest + Accurate)</option>
+            <option value="whisper-large-v3" ${w.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Highest Accuracy)</option>
+            <option value="whisper-1" ${w.transcription_model==='whisper-1'?'selected':''}>whisper-1 (OpenAI)</option>
+          </select>
+        </div>
+        <div><label class="field-label">Cleanup Model</label><input type="text" id="wiz-cleanup_model" class="mono" value="${esc(w.cleanup_model)}" /></div>
+      </div>
+      <div class="row mt-2">
+        <button class="btn btn-emerald" onclick="testProviderKey('wiz')">Test Key</button>
+        <span id="wiz-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
+      </div>`;
+  } else if (s === 2) {
+    const micOpts = STATE.devices.map(([, n]) => `<option value="${esc(n)}" ${n===w.microphone_name?'selected':''}>${esc(n)}</option>`).join('');
+    body.innerHTML = `
+      <h2 style="font-size:22px;font-weight:750;">Shortcuts &amp; Preferences</h2>
+      <p style="color:var(--text-sec);font-size:12.5px;margin:4px 0 16px;">Click Record Key to rebind anytime. Also editable in Settings → Shortcuts.</p>
+      <div class="grid-2 mb-2">
+        <div class="glass-soft"><div class="field-label">Hold-to-type</div><div class="row-between" style="align-items:flex-start;">${_recorderControls('wiz:shortcut_hold', w.shortcut_hold, false)}</div></div>
+        <div class="glass-soft"><div class="field-label">Hands-free toggle</div><div class="row-between" style="align-items:flex-start;">${_recorderControls('wiz:shortcut_toggle', w.shortcut_toggle, false)}</div></div>
+      </div>
+      <label class="field-label">Microphone</label>
+      <select id="wiz-microphone_name" class="mb-2">${micOpts}</select>
+      <div class="setting-row"><div><div class="setting-title">Live typing while holding (uses more API requests)</div><div class="setting-desc">Off (recommended) transcribes the complete sentence once on release — sharper accuracy &amp; avoids 429 rate limits.</div></div><label class="toggle"><input type="checkbox" id="wiz-live_typing_while_holding" ${w.live_typing_while_holding?'checked':''} /><span class="toggle-slider"></span></label></div>
+      <div class="setting-row"><div><div class="setting-title">Preserve clipboard after paste</div><div class="setting-desc">Restores whatever you copied previously.</div></div><label class="toggle"><input type="checkbox" id="wiz-preserve_clipboard" ${w.preserve_clipboard?'checked':''} /><span class="toggle-slider"></span></label></div>`;
+  } else {
+    body.innerHTML = `
+      <h2 style="font-size:26px;font-weight:800;">You're ready to roll</h2>
+      <p style="color:var(--text-sec);font-size:13.5px;margin:6px 0 18px;">Click <b>Finish &amp; Start Clango</b> to save your settings to %APPDATA%\\Clango\\config.json.</p>
+      <div class="glass-soft" style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div class="row-between"><span style="color:var(--text-sec);">Provider</span><b>${esc(w.provider.toUpperCase())}</b></div>
+        <div class="row-between"><span style="color:var(--text-sec);">API Key</span><b style="color:${w.api_key?'var(--accent-bright)':'var(--warn)'};">${w.api_key?'Configured':'Not set yet (add anytime)'}</b></div>
+        <div class="row-between"><span style="color:var(--text-sec);">Hold-to-type</span><span class="keycap keycap-accent">${esc(w.shortcut_hold)}</span></div>
+        <div class="row-between"><span style="color:var(--text-sec);">Hands-free toggle</span><span class="keycap">${esc(w.shortcut_toggle)}</span></div>
+        <div class="row-between"><span style="color:var(--text-sec);">Microphone</span><b>${esc(w.microphone_name)}</b></div>
+        <div class="row-between"><span style="color:var(--text-sec);">Visuals hotkeys</span><b>F7 Flowchart · F8 Table · F9 Pie · F10 Auto</b></div>
+      </div>`;
+  }
+}
+
+initApp();
+</script>
+</body>
+</html>
