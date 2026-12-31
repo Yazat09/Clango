@@ -92,6 +92,45 @@ def _friendly_http_error(exc: Exception, base_url: str) -> str:
     return str(exc)
 
 
+def _format_retry_after(raw: str | None) -> str:
+    if not raw:
+        return ""
+    try:
+        secs = float(str(raw).strip())
+    except Exception:
+        return ""
+    if secs <= 0:
+        return ""
+    if secs >= 90:
+        mins = int(secs // 60)
+        rem = int(round(secs % 60))
+        return f"Try again in ~{mins}m {rem}s." if rem else f"Try again in ~{mins}m."
+    return f"Try again in ~{max(1, int(round(secs)))}s."
+
+
+def _format_429_error(resp: requests.Response, model: str = "") -> str:
+    """Extract Groq/OpenAI's exact 429 reason and Retry-After duration."""
+    detail = ""
+    try:
+        data = resp.json()
+        if isinstance(data, dict) and "error" in data:
+            err = data["error"]
+            detail = err.get("message", str(err)) if isinstance(err, dict) else str(err)
+    except Exception:
+        detail = (resp.text or "").strip()[:220]
+    retry_hint = _format_retry_after(resp.headers.get("retry-after"))
+    parts = ["Rate limit reached (429)"]
+    if model:
+        parts[0] += f" on {model}"
+    if detail:
+        parts.append(detail.strip())
+    if retry_hint and retry_hint.lower() not in detail.lower():
+        parts.append(retry_hint)
+    if not detail and not retry_hint:
+        parts.append("Keep Live typing OFF in Settings -> General so each dictation uses 1 request.")
+    return " — ".join(parts[:2]) + (" " + " ".join(parts[2:]) if len(parts) > 2 else "")
+
+
 def _check_response(resp: requests.Response) -> None:
     if resp.status_code == 401:
         raise ProviderError("Invalid API key (401). Double-check your key in Settings -> Providers.")
@@ -100,7 +139,7 @@ def _check_response(resp: requests.Response) -> None:
     if resp.status_code == 404:
         raise ProviderError(f"Endpoint or model not found (404): {resp.text[:200]}")
     if resp.status_code == 429:
-        raise ProviderError("Rate limit reached (429). Clango recommends turning off Live typing in Settings -> General so each dictation uses 1 request instead of many.")
+        raise ProviderError(_format_429_error(resp))
     if resp.status_code >= 400:
         detail = ""
         try:
@@ -198,12 +237,17 @@ def transcribe_audio(
                             models_to_try.append(live)
                     break  # Immediately try next active Whisper fallback model
                 if resp.status_code == 429:
-                    if retry == 0:
-                        wait_s = min(1.2, float(resp.headers.get("retry-after", 0.6) or 0.6))
-                        time.sleep(wait_s)
+                    raw_retry = resp.headers.get("retry-after")
+                    try:
+                        retry_secs = float(raw_retry) if raw_retry is not None else 1.0
+                    except Exception:
+                        retry_secs = 1.0
+                    last_err = ProviderError(_format_429_error(resp, attempt_model))
+                    # Retry the same model once only for brief per-minute blips (<= 4s).
+                    if retry == 0 and retry_secs <= 4.0:
+                        time.sleep(max(0.5, retry_secs))
                         continue
-                    last_err = ProviderError("Rate limit reached (429). Wait a few seconds and try again.")
-                    break
+                    break  # Try alternate Whisper model bucket (e.g. turbo <-> large-v3)
                 _check_response(resp)
                 payload = resp.json()
                 text = str(payload.get("text", "")).strip()
@@ -589,6 +633,9 @@ def chat_completion(
                     if live and live not in models_to_try:
                         models_to_try.append(live)
                 continue
+            if resp.status_code == 429:
+                last_err = ProviderError(_format_429_error(resp, attempt_model))
+                continue  # Fall back to next chat model bucket on Groq
             _check_response(resp)
             data = resp.json()
             choices = data.get("choices") or []
