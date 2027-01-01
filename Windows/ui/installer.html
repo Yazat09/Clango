@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Setup - Clango v1.0.0</title>
+<title>Setup - Clango v1.1.0</title>
 <style>
   :root {
     --side-bg: #081214;
@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">Setup v1.0.0</div>
+        <div class="side-ver">Setup v1.1.0</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -260,7 +260,7 @@ function render() {
   if (step === 0) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Welcome to the Clango v1.0.0 Setup Wizard</h1>
+        <h1>Welcome to the Clango v1.1.0 Setup Wizard</h1>
         <p>This wizard will install Clango Voice Dictation on your computer.</p>
       </div>
       <div class="box">
@@ -299,7 +299,7 @@ function render() {
     c.innerHTML = `
       <div class="page-head">
         <h1>Groq API Key Configuration</h1>
-        <p>Bring your own key — nothing is hardcoded or pre-filled. You can also skip and add it later.</p>
+        <p>Bring your own key — nothing is hardcoded or pre-filled. You can also skip and use Clango Speech Agent (Offline) with zero API key.</p>
       </div>
       <div class="box">
         <div class="row-between" style="margin-bottom:6px;">
@@ -353,14 +353,14 @@ function render() {
       <div class="box">
         <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
         <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
-        <div class="log-box" id="inst-log">Starting Clango v1.0.0 installation...\n</div>
+        <div class="log-box" id="inst-log">Starting Clango v1.1.0 installation...\n</div>
       </div>`;
   } else {
     const ok = installResult?.ok;
     c.innerHTML = `
       <div class="page-head">
         <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
-        <p>${ok ? 'Setup has finished installing Clango v1.0.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+        <p>${ok ? 'Setup has finished installing Clango v1.1.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
       </div>
       ${ok ? `
       <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
@@ -370,7 +370,7 @@ function render() {
         <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
         <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
       </div>
-      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.0.0 now</b></label>` :
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.1.0 now</b></label>` :
       `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
   }
 }

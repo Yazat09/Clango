@@ -704,6 +704,115 @@
   }
   .theme-option:hover { background: var(--glass-bg-hover); }
   .theme-option.active { background: var(--accent-tint); border-color: var(--accent-border); color: var(--accent-bright); }
+
+  /* === SPATIAL GLASS UI LAYER (visionOS-inspired floating depth) === */
+  .ambient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 54px 54px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 42%, rgba(0,0,0,0.65) 0%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 42%, rgba(0,0,0,0.65) 0%, transparent 100%);
+    pointer-events: none;
+  }
+  .header {
+    margin: 12px 18px 0;
+    padding: 10px 18px;
+    border-radius: 22px;
+    background: rgba(12, 20, 26, 0.54);
+    backdrop-filter: blur(36px) saturate(210%);
+    -webkit-backdrop-filter: blur(36px) saturate(210%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+      0 18px 46px rgba(0, 0, 0, 0.42);
+  }
+  body[data-theme="light"] .header {
+    background: rgba(255, 255, 255, 0.68);
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 14px 36px rgba(15, 23, 42, 0.12);
+  }
+  .main {
+    padding: 16px 22px 24px;
+    perspective: 1400px;
+  }
+  .glass {
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(36px) saturate(195%);
+    -webkit-backdrop-filter: blur(36px) saturate(195%);
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1.2px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+      0 22px 54px rgba(0, 0, 0, 0.44),
+      0 4px 14px rgba(0, 0, 0, 0.26);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    transform-style: preserve-3d;
+  }
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(460px circle at var(--mx, 28%) var(--my, 12%), rgba(255, 255, 255, 0.09), transparent 55%);
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+  .glass:hover::after { opacity: 1; }
+  .glass:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1.2px 0 rgba(255, 255, 255, 0.30),
+      0 26px 64px rgba(0, 0, 0, 0.50),
+      0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  .glass-emerald {
+    background: linear-gradient(145deg, rgba(16, 56, 48, 0.54) 0%, rgba(10, 28, 28, 0.58) 100%);
+    border-color: var(--accent-border);
+    box-shadow:
+      inset 0 1.2px 0 rgba(167, 243, 208, 0.34),
+      inset 0 -1px 0 rgba(16, 185, 129, 0.14),
+      0 24px 58px rgba(0, 0, 0, 0.48),
+      0 0 42px var(--accent-glow);
+  }
+  body[data-theme="light"] .glass-emerald {
+    background: linear-gradient(145deg, rgba(236, 253, 245, 0.86) 0%, rgba(255, 255, 255, 0.78) 100%);
+    box-shadow: inset 0 1px 0 #FFFFFF, 0 18px 42px rgba(15, 23, 42, 0.10);
+  }
+  body[data-theme="light"] .ambient::before {
+    background-image:
+      linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px);
+  }
+  .nav-pills {
+    backdrop-filter: blur(22px);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px rgba(0, 0, 0, 0.22);
+  }
+  .spatial-progress {
+    width: 100%; height: 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px;
+  }
+  .spatial-progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+    transition: width 0.22s ease;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+  .chip {
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
 </style>
 </head>
 <body>
@@ -757,8 +866,8 @@
     <!-- HOME -->
     <section class="page active" id="page-home">
       <div class="banner" id="api-banner" style="display:none;">
-        <span><b>API key not set yet.</b> Add your Groq or OpenAI key to enable voice dictation.</span>
-        <button class="btn btn-primary btn-sm" onclick="openWizard()">Open Setup Wizard</button>
+        <span><b>Clango Speech Agent (Offline) active.</b> Add a Groq/OpenAI key anytime for optional cloud mode.</span>
+        <button class="btn btn-primary btn-sm" onclick="openWizard()">Setup Options</button>
       </div>
 
       <div class="glass glass-emerald">
@@ -782,6 +891,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
             <span class="chip chip-emerald" id="home-dict-chip">Dictionary: loading...</span>
+            <span class="chip chip-emerald" id="home-speech-chip">Speech Agent: Auto</span>
             <span class="chip" id="home-mode-chip">Smart Polish: On</span>
             <span class="chip" id="home-provider-chip">Provider: Groq</span>
           </div>
@@ -1063,6 +1173,32 @@
 
       <!-- PROVIDERS -->
       <div class="settings-pane" id="spane-providers" style="display:none;">
+        <div class="glass glass-emerald mb-2">
+          <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="section-label" style="margin-bottom:4px;">Clango Speech Agent (Built-in · Offline)</div>
+              <div style="font-size:12.5px;color:var(--text-sec);">Private on-device CPU speech engine — <b>zero API key, zero 429 rate limits, works 100% offline.</b></div>
+            </div>
+            <span class="chip chip-emerald" id="sa-status-badge">Checking...</span>
+          </div>
+          <div class="grid-2 mt-2">
+            <div>
+              <label class="field-label">Speech Recognition Mode</label>
+              <select id="cfg-speech_engine">
+                <option value="auto">Auto — Cloud + Clango Speech Agent Offline Fallback (Recommended)</option>
+                <option value="local">Clango Speech Agent Only (100% Offline · Zero Limits)</option>
+                <option value="cloud">Cloud Provider Only (Groq / OpenAI)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:8px;">
+              <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Offline Pack (~32.5 MB)</button>
+            </div>
+          </div>
+          <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
+            <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
+            <div id="sa-prog-msg" style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">Preparing download...</div>
+          </div>
+        </div>
         <div class="glass">
           <div class="section-label">Bring Your Own API Key (Zero Hardcoded Keys)</div>
           <div class="grid-2">
@@ -1161,7 +1297,7 @@
             <button class="btn" onclick="openFolder('config')">Open Config Folder</button>
             <button class="btn" onclick="openFolder('exports')">Open Exports Folder</button>
             <span style="flex:1;"></span>
-            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.0.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
+            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.1.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
           </div>
         </div>
       </div>
@@ -1253,6 +1389,7 @@ function applyInitialState(data) {
   STATE.defaults = data.defaults || {};
   STATE.dictCount = data.dict_count || STATE.dictCount || 0;
   STATE.indianCount = data.indian_count || STATE.indianCount || 0;
+  STATE.speechAgent = data.speech_agent || {};
 
   if (data.icon_data_url) {
     const bi = document.getElementById('brand-icon');
@@ -1373,9 +1510,11 @@ function hydrateUI() {
   const c = STATE.config;
   applyTheme(c.theme || 'emerald', false);
   const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
-  document.getElementById('api-banner').style.display = noKey ? 'flex' : 'none';
-  document.getElementById('home-provider-chip').textContent = 'Provider: ' + (c.provider || 'groq').toUpperCase();
+  const speechEngine = c.speech_engine || 'auto';
+  document.getElementById('api-banner').style.display = (noKey && speechEngine === 'cloud') ? 'flex' : 'none';
+  document.getElementById('home-provider-chip').textContent = 'Provider: ' + (speechEngine === 'local' ? 'Offline' : (c.provider || 'groq').toUpperCase());
   document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'builtin' ? 'Cleanup: Built-in (Every PC)' : (c.enable_cleanup ? 'Cleanup: AI Smart Polish' : 'Cleanup: Basic');
+  updateSpeechAgentUI(STATE.speechAgent || {});
   document.getElementById('live-words-toggle').checked = !!c.live_words_preview;
   document.getElementById('said-box').value = c.last_dictation || '';
   updateDictChips(STATE.dictCount);
@@ -1388,7 +1527,7 @@ function hydrateUI() {
     if (uname) { greet.textContent = `Welcome back, ${uname}`; greet.style.display = 'block'; }
     else { greet.style.display = 'none'; }
   }
-  ['user_name','provider','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
+  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
     if (el && c[k] !== undefined) el.value = c[k];
   });
@@ -1465,6 +1604,18 @@ window.clangoEvent = function(evt, payload) {
     // Keep Enhance on-demand so dictation stays instant and avoids extra API calls / 429 rate limits!
   } else if (evt === 'dict_ready') {
     updateDictChips(payload.count, payload.indian_count);
+  } else if (evt === 'speech_pack_progress') {
+    const wrap = document.getElementById('sa-prog-wrap');
+    const bar = document.getElementById('sa-prog-bar');
+    const msg = document.getElementById('sa-prog-msg');
+    if (wrap) wrap.style.display = 'block';
+    if (bar) bar.style.width = Math.round((payload.progress || 0) * 100) + '%';
+    if (msg) msg.textContent = payload.message || '';
+    if (payload.done) {
+      const btn = document.getElementById('sa-download-btn');
+      if (btn) btn.disabled = false;
+      if (payload.status) { STATE.speechAgent = payload.status; updateSpeechAgentUI(payload.status); }
+    }
   } else if (evt === 'visual') {
     STATE.currentVisual = payload;
     renderVisualStage(payload);
@@ -2123,7 +2274,7 @@ async function openFolder(which) { await api().open_folder(which); }
 
 async function saveSettings() {
   const c = STATE.config;
-  ['user_name','provider','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language'].forEach(k => {
+  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
     if (el) c[k] = el.value;
   });
@@ -2271,6 +2422,64 @@ function renderWizard() {
       </div>`;
   }
 }
+
+function updateSpeechAgentUI(st) {
+  const badge = document.getElementById('sa-status-badge');
+  const btn = document.getElementById('sa-download-btn');
+  const chip = document.getElementById('home-speech-chip');
+  const mode = (STATE.config && STATE.config.speech_engine) || 'auto';
+  if (st && st.ready) {
+    if (badge) badge.textContent = 'Ready Offline ✓';
+    if (btn) btn.textContent = 'Pack Installed ✓';
+    if (chip) chip.textContent = mode === 'local' ? 'Speech Agent: Offline Only' : 'Speech Agent: Ready Offline';
+  } else if (st && st.runtime_available) {
+    const mb = st.size_mb || 32.5;
+    if (badge) badge.textContent = `Not Downloaded (~${mb} MB)`;
+    if (btn) btn.textContent = `Download Offline Pack (~${mb} MB)`;
+    if (chip) chip.textContent = mode === 'local' ? 'Speech Agent: Download Needed' : 'Speech Agent: Auto (Offline Backup)';
+  } else {
+    if (badge) badge.textContent = 'Cloud Mode';
+    if (chip) chip.textContent = 'Speech: Cloud';
+  }
+}
+
+async function downloadSpeechPack() {
+  const btn = document.getElementById('sa-download-btn');
+  const wrap = document.getElementById('sa-prog-wrap');
+  const msg = document.getElementById('sa-prog-msg');
+  if (btn) btn.disabled = true;
+  if (wrap) wrap.style.display = 'block';
+  if (msg) msg.textContent = 'Starting Clango Speech Agent pack download...';
+  const lang = document.getElementById('cfg-language')?.value || STATE.config.language || 'en';
+  try { await api().download_speech_pack(lang); } catch (e) { if (btn) btn.disabled = false; }
+}
+
+/* Spatial Glass UI subtle pointer specular spotlight & micro-tilt */
+(function initSpatialEffects() {
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest('.glass');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mx', x.toFixed(1) + '%');
+    card.style.setProperty('--my', y.toFixed(1) + '%');
+    // Only apply gentle 3D tilt on non-editing hero card
+    if (card.classList.contains('glass-emerald') && !e.target.closest('input,textarea,select,button')) {
+      const rx = ((y - 50) / 50) * -1.4;
+      const ry = ((x - 50) / 50) * 1.4;
+      card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    } else if (card.style.transform) {
+      card.style.transform = '';
+    }
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    const card = e.target.closest('.glass-emerald');
+    if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
+      card.style.transform = '';
+    }
+  }, { passive: true });
+})();
 
 initApp();
 </script>

@@ -100,7 +100,7 @@ def _register_uninstaller(install_dir: Path, dest_uninst: Path, icon_path: str) 
 
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_REG_KEY) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "Clango")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.0.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.1.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "Yajat Bhavsar")
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, f"{icon_path},0")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
@@ -327,7 +327,7 @@ def main() -> None:
         html_path = Path(__file__).resolve().parent / "ui" / "installer.html"
 
     win = webview.create_window(
-        "Setup - Clango v1.0.0",
+        "Setup - Clango v1.1.0",
         url=html_path.as_uri(),
         js_api=api,
         width=740,

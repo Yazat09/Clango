@@ -38,11 +38,12 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "user_name": "",
     "setup_completed": False,
     # Provider settings (zero hardcoded keys)
     "provider": "groq",  # groq | openai | custom
+    "speech_engine": "auto",  # auto (Cloud + Clango Speech Agent fallback) | local (Offline only) | cloud (API only)
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
@@ -197,11 +198,14 @@ class ConfigStore:
         self.config[key] = value
 
     def needs_setup(self) -> bool:
-        """Return True on first launch when config.json is absent or API key is empty (for cloud providers)."""
+        """Return True on first launch when config.json is absent or setup has not finished yet."""
         if not self.config_existed:
             return True
         if not self.config.get("setup_completed", False):
             return True
+        speech_engine = str(self.config.get("speech_engine", "auto")).lower()
+        if speech_engine in ("local", "auto"):
+            return False
         api_key = str(self.config.get("api_key", "")).strip()
         provider = str(self.config.get("provider", "groq")).lower()
         if provider in ("groq", "openai") and not api_key:

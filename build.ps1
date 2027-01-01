@@ -25,7 +25,12 @@ if (-not (Test-Path "assets\clango.ico")) {
     & $PythonExe "Windows\generate_assets.py"
 }
 
-Write-Host "[Clango] Building dist\Clango.exe (v1.0.0)..." -ForegroundColor Green
+Write-Host "[Clango] Staging offline speech runtime (no PyAV bloat)..." -ForegroundColor Green
+New-Item -ItemType Directory -Force -Path "build\speech_native" | Out-Null
+Remove-Item -Force -ErrorAction SilentlyContinue "build\speech_native\*"
+& $PythonExe -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.pyd')) + list(d.glob('_native*.so')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
+
+Write-Host "[Clango] Building dist\Clango.exe (v1.1.0)..." -ForegroundColor Green
 & $PyInstallerExe `
     --noconfirm `
     --clean `
@@ -36,6 +41,8 @@ Write-Host "[Clango] Building dist\Clango.exe (v1.0.0)..." -ForegroundColor Gree
     --add-data "Resources;Resources" `
     --add-data "assets;assets" `
     --add-data "Windows\ui;Windows\ui" `
+    --add-data "build\speech_native;speech_native" `
+    --exclude-module "av" `
     --paths "Windows" `
     --hidden-import "pystray._win32" `
     --hidden-import "sounddevice" `

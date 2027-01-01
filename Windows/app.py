@@ -692,6 +692,7 @@ class ClangoBridge:
             "dict_count": self._dict.count,
             "indian_count": self._dict.indian_name_count,
             "indian_breakdown": self._dict.indian_counts,
+            "speech_agent": self.get_speech_agent_status(),
             "defaults": {
                 "cleanup_prompt": DEFAULT_CLEANUP_PROMPT,
                 "edit_prompt": DEFAULT_EDIT_PROMPT,
@@ -861,9 +862,48 @@ class ClangoBridge:
         self._store.set("microphone_name", mic_name)
         self._store.set("microphone_index", idx)
         self._store.set("audio_timeout_sec", max(10, int(timeout_sec)))
-        self._store.set("live_chunk_sec", max(1.0, float(chunk_sec)))
+        self._store.set("live_chunk_sec", max(6.0, float(chunk_sec)))
         self._store.save_config()
         return True
+
+    # Clango Speech Agent (Built-in Offline Speech Engine)
+    def get_speech_agent_status(self) -> dict[str, Any]:
+        try:
+            from local_speech import get_speech_agent
+
+            lang = str(self._store.get("language", "en") or "en")
+            return get_speech_agent().get_status(lang)
+        except Exception as exc:
+            return {"runtime_available": False, "ready": False, "downloading": False, "progress": 0.0, "size_mb": 32.5, "error": str(exc)}
+
+    def download_speech_pack(self, language: str = "") -> dict[str, Any]:
+        from local_speech import get_speech_agent
+
+        target_lang = str(language or self._store.get("language", "en") or "en")
+        agent = get_speech_agent()
+
+        def _bg() -> None:
+            try:
+                agent.ensure_pack(
+                    target_lang,
+                    on_progress=lambda pct, msg: self._emit(
+                        "speech_pack_progress", {"progress": pct, "message": msg, "done": False, "ok": True}
+                    ),
+                )
+                self._emit(
+                    "speech_pack_progress",
+                    {"progress": 1.0, "message": "Clango Speech Agent is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
+                )
+                self._emit("toast", {"msg": "Clango Speech Agent ready offline"})
+            except Exception as exc:
+                self._emit(
+                    "speech_pack_progress",
+                    {"progress": 0.0, "message": str(exc), "done": True, "ok": False},
+                )
+                self._emit("toast", {"msg": str(exc), "err": True})
+
+        threading.Thread(target=_bg, daemon=True).start()
+        return {"started": True}
 
     # Dictionary & Words
     def format_mode(self, raw_text: str, mode: str, recipient: str = "") -> dict[str, str]:

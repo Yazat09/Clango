@@ -44,6 +44,11 @@ jobs:
           done
           iconutil -c icns build/Clango.iconset -o assets/clango.icns
 
+      - name: Stage offline speech runtime
+        run: |
+          mkdir -p build/speech_native
+          python -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.so')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
+
       - name: Build Clango.app with PyInstaller
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed --name Clango \
@@ -52,6 +57,8 @@ jobs:
             --add-data "Resources:Resources" \
             --add-data "assets:assets" \
             --add-data "Windows/ui:Windows/ui" \
+            --add-data "build/speech_native:speech_native" \
+            --exclude-module "av" \
             --paths "Windows" \
             --hidden-import "pystray._darwin" \
             --hidden-import "sounddevice" \

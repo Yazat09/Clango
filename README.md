@@ -1,7 +1,7 @@
-# Clango v1.0
+# Clango v1.1
 
 **Clango by Yajat Bhavsar** ([Yazat09/Clango](https://github.com/Yazat09/Clango))  
-Professional, fast, bring-your-own-key desktop voice dictation for Windows 10 & Windows 11.
+Professional, fast, cross-platform desktop voice dictation with **Spatial Glass UI** and **Clango Speech Agent (Offline)** — zero API key or rate limits required.
 
 Zero Python, Node.js, or external runtime installations required by the end user.
 
@@ -20,11 +20,12 @@ To uninstall later, open Windows **Settings → Apps → Installed apps → Clan
 
 ## Key Features
 
-- **Glassmorphism UI + 7 Live Themes:** `Emerald Glass`, `Ocean Blue`, `Royal Violet`, `Amber Sunset`, `Rose Quartz`, `Minimal Mono`, and `Light Frost`, with a labeled top-right **`Theme`** picker and full-screen expanding **`What I said` → `Polished` + `Enhance`** workspace.
+- **Spatial Glass UI + 7 Live Themes:** Floating depth-layered Spatial Glass interface with specular rims, subtle 3D tilt, ambient depth lighting, and 7 themes (`Emerald Glass`, `Ocean Blue`, `Royal Violet`, `Amber Sunset`, `Rose Quartz`, `Minimal Mono`, `Light Frost`), plus a labeled top-right **`Theme`** picker and full-screen expanding **`What I said` → `Polished` + `Enhance`** workspace.
+- **Clango Speech Agent (Built-in · Offline):** Fast on-device CPU speech engine (~32.5 MB one-time language pack) with **zero API key**, **zero `429` rate limits**, and **100% offline privacy** — plus automatic seamless fallback whenever cloud providers hit rate limits or lose internet.
 - **2× Supersampled Dynamic Island Pill:** Non-focusable (`WS_EX_NOACTIVATE`) floating capsule pill showing your active shortcut, glowing status orb, and live equalizer bars. Closes cleanly when Clango exits.
 - **AI Scrambled-Word Reconstruction & Smart Polish:** Turns jumbled speech, fillers, and self-corrections into clean, grammatically accurate, punctuated sentences (e.g., *"send the deck to Rohan sorry I mean Priya"* → *"Send the deck to Priya."*). Includes **Formal Letter**, **Informal Letter**, **Story Mode**, and spoken punctuation marks (`comma`, `full stop`, `question mark`, `exclamation mark`, `new line`, etc.).
 - **Built-in Universal Offline Engine:** Runs on every Windows PC with zero downloads or GPU needed.
-- **Bundled Dictionaries:** Pre-installed with a **complete English dictionary from A to Z** and **an Indian names dictionary from A to Z**, plus custom vocabulary in the **`Words`** tab.
+- **Bundled Dictionaries:** Pre-installed with a **complete English dictionary from A to Z** (`Resources/words_alpha.txt`) and **all four categorized Indian names files** (`Resources/indian_names/`: male first names, female first names, unisex first names, and Indian last names — an Indian names dictionary from A to Z), plus custom vocabulary in the **`Words`** tab.
 - **Interactive Shortcut & Function-Key Editor:** Bind any key or combination (`1–4` keys or modifier-only) with live capture and **`Set`** confirmation, plus custom `F1`–`F12` AI macros.
 - **Visuals Studio (Flowcharts, Tables, Pie Charts):** Turn speech or text into interactive SVG previews + high-DPI PNG exports (`F7` Flowchart, `F8` Table, `F9` Pie Chart, `F10` Auto-Detect).
 - **Clipboard-Safe Insertion:** Types directly via Unicode `SendInput` (up to 400 chars) and verifies clipboard contents before any `Ctrl+V` — preventing stale clipboard values (like copied API keys) from ever leaking into output. Automatically appends a trailing space after each dictation.

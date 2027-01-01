@@ -35,13 +35,20 @@ jobs:
         run: |
           python Windows/generate_assets.py
 
-      - name: Build Clango.exe (v1.0.0)
+      - name: Stage offline speech runtime
+        run: |
+          New-Item -ItemType Directory -Force -Path "build\speech_native" | Out-Null
+          python -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.pyd')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
+
+      - name: Build Clango.exe (v1.1.0)
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name Clango `
             --icon "assets\clango.ico" `
             --add-data "Resources;Resources" `
             --add-data "assets;assets" `
             --add-data "Windows\ui;Windows\ui" `
+            --add-data "build\speech_native;speech_native" `
+            --exclude-module "av" `
             --paths "Windows" `
             --hidden-import "pystray._win32" `
             --hidden-import "sounddevice" `

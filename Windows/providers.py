@@ -248,12 +248,27 @@ def transcribe_audio(
     base_url = _normalize_base_url(config.get("base_url", ""))
     provider = str(config.get("provider", "groq")).lower()
     api_key = str(config.get("api_key", "")).strip()
-    if provider in ("groq", "openai") and not api_key:
-        raise ProviderError("No API key configured. Open Settings -> Providers to add your key.")
-
     model = str(config.get("transcription_model", "whisper-large-v3-turbo")).strip()
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
+    speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
+
+    def _run_local_agent() -> str:
+        from local_speech import SpeechAgentError, get_speech_agent
+
+        agent = get_speech_agent()
+        try:
+            return agent.transcribe_wav(wav_bytes, language=language, auto_download=True)
+        except SpeechAgentError as exc:
+            raise ProviderError(str(exc)) from exc
+
+    # Direct offline mode OR Auto mode with no API key -> Clango Speech Agent (zero rate limits!)
+    if speech_engine == "local":
+        return _run_local_agent()
+    if provider in ("groq", "openai") and not api_key:
+        if speech_engine == "auto":
+            return _run_local_agent()
+        raise ProviderError("No API key configured. Switch Speech Engine to Clango Speech Agent (Offline) or add an API key in Settings -> Providers.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
     # because Whisper can echo them into short recordings!
@@ -271,8 +286,10 @@ def transcribe_audio(
                 models_to_try.append(alt)
     models_to_try = _order_by_cooldown(models_to_try)
 
-    # If every Whisper model is actively cooling down from a 429, fail fast without hammering Groq.
+    # If every Whisper model is actively cooling down from a 429, switch straight to Clango Speech Agent (Offline) in Auto mode.
     if models_to_try and all(_cooldown_remaining(m) > 0 for m in models_to_try):
+        if speech_engine == "auto":
+            return _run_local_agent()
         soonest = min(_cooldown_remaining(m) for m in models_to_try)
         raise ProviderError(
             f"All speech models are cooling down from Groq rate limits (429). "
@@ -324,8 +341,15 @@ def transcribe_audio(
                 last_err = exc
                 break
             except Exception as exc:
-                raise ProviderError(_friendly_http_error(exc, base_url)) from exc
+                last_err = ProviderError(_friendly_http_error(exc, base_url))
+                break
     if last_err:
+        # In Auto mode, seamlessly fall back to Clango Speech Agent (Offline) on 429 or network error!
+        if speech_engine == "auto":
+            try:
+                return _run_local_agent()
+            except ProviderError:
+                raise last_err
         raise last_err
     return ""
 
@@ -738,6 +762,10 @@ def cleanup_transcript(
     if not raw_text.strip() or not config.get("enable_cleanup", True):
         return cleaned_fallback
     if str(config.get("cleanup_engine", "llm")).lower() == "builtin":
+        return cleaned_fallback
+    if str(config.get("speech_engine", "auto")).lower() == "local":
+        return cleaned_fallback
+    if str(config.get("provider", "groq")).lower() in ("groq", "openai") and not str(config.get("api_key", "")).strip():
         return cleaned_fallback
 
     sys_prompt = str(config.get("cleanup_prompt", "")).strip()
