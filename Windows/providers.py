@@ -251,7 +251,7 @@ def transcribe_audio(
     model = str(config.get("transcription_model", "whisper-large-v3-turbo")).strip()
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
-    speech_engine = str(config.get("speech_engine", "local")).strip().lower()
+    speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
 
     def _run_local_agent() -> str:
         from local_speech import SpeechAgentError, get_speech_agent
@@ -1040,7 +1040,7 @@ def edit_selected_text(
         # Default: overwrite selected text directly with the user's new spoken words!
         return local_cleanup_fallback(spoken)
 
-    speech_engine = str(config.get("speech_engine", "local")).strip().lower()
+    speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
     cleanup_engine = str(config.get("cleanup_engine", "builtin")).strip().lower()
     api_key = str(config.get("api_key", "")).strip()
     provider = str(config.get("provider", "groq")).strip().lower()

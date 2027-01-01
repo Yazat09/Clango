@@ -38,18 +38,18 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.3.1",
+    "version": "1.3.2",
     "user_name": "",
     "setup_completed": False,
-    # v1.3.0 Offline-first: built-in speech model bundled right inside the app (zero API key required!)
-    # Optional Groq / OpenAI cloud key remains available inside Settings -> Providers.
-    "provider": "groq",  # groq | openai | custom (optional)
-    "speech_engine": "local",  # local (bundled offline default) | auto | cloud
+    # v1.1.0 speech recognition restored: 'auto' uses Groq Whisper Large v3 + AI grammar whenever a key is saved,
+    # and falls back automatically to the bundled offline engine with zero key / on 429 cooldown.
+    "provider": "groq",  # groq | openai | custom
+    "speech_engine": "auto",  # auto (v1.1 default: Cloud Whisper + offline fallback) | cloud | local
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "builtin",  # builtin (offline instant default) | llm (optional cloud)
+    "cleanup_engine": "llm",  # llm (v1.1 default with automatic offline fallback) | builtin
     "request_timeout_sec": 30,
     "enable_cleanup": True,
     # Shortcuts
@@ -188,12 +188,13 @@ class ConfigStore:
         if isinstance(loaded, dict) and not loaded.get("rate_limit_safe_v1", False):
             merged["live_typing_while_holding"] = False
             merged["rate_limit_safe_v1"] = True
-        # One-time v1.3.0 migration: default to bundled offline engine (optional Groq key stays preserved!)
-        if isinstance(loaded, dict) and not loaded.get("offline_v13_migrated", False):
-            merged["speech_engine"] = "local"
-            merged["cleanup_engine"] = "builtin"
+        # One-time v1.3.2 migration: restore v1.1.0 'auto' speech recognition (Cloud Whisper first when key exists,
+        # bundled offline fallback otherwise) while keeping api_key, user_name, shortcuts, and dictionary intact.
+        if isinstance(loaded, dict) and not loaded.get("v11_speech_restored", False):
+            merged["speech_engine"] = "auto"
+            merged["cleanup_engine"] = "llm"
             merged["version"] = DEFAULT_CONFIG["version"]
-            merged["offline_v13_migrated"] = True
+            merged["v11_speech_restored"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:
