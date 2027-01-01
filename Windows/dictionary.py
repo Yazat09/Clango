@@ -121,8 +121,17 @@ _HINDI_CANONICAL_WORDS: dict[str, str] = {
     "rajasthan": "Rajasthan",
     "bharat": "Bharat",
     "india": "India",
-    # Frequently misheard Hindi / Indian names
+    # App name & frequently misheard Hindi / Indian names
+    "clengo": "Clango",
+    "clongo": "Clango",
+    "klango": "Clango",
+    "clanga": "Clango",
+    "clangu": "Clango",
+    "clayngo": "Clango",
+    "cleango": "Clango",
+    "clango": "Clango",
     "bavsar": "Bhavsar",
+    "bhasvar": "Bhavsar",
     "bhavsr": "Bhavsar",
     "yashat": "Yajat",
     "yajath": "Yajat",
@@ -156,6 +165,9 @@ _HINDI_CANONICAL_WORDS: dict[str, str] = {
 }
 
 _HINDI_MULTI_FIXES: list[tuple[str, str]] = [
+    (r"\bmyself\s+featured\s+passer\b", "Myself Yajat Bhavsar"),
+    (r"\bfeatured\s+passer\b", "Yajat Bhavsar"),
+    (r"\byajat\s+bhasvar\b", "Yajat Bhavsar"),
     (r"\bya\s+jat\b", "Yajat"),
     (r"\bbhav\s+sar\b", "Bhavsar"),
     (r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred)\s+lack(s?)\b", r"\1 lakh\2"),

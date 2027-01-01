@@ -216,6 +216,7 @@ class FloatingStatusBar:
         self._theme = "cloud"
         self._position = "bottom-center"
         self._on_position_change: Optional[Callable[[str], None]] = None
+        self._on_click_open: Optional[Callable[[], None]] = None
 
     def start(
         self,
@@ -223,11 +224,13 @@ class FloatingStatusBar:
         theme: str = "cloud",
         position: str = "bottom-center",
         on_position_change: Optional[Callable[[str], None]] = None,
+        on_click_open: Optional[Callable[[], None]] = None,
     ) -> None:
         self._shortcut_label = shortcut_label or "Ctrl+Shift+Space"
         self._theme = theme if theme in THEME_PALETTES else "cloud"
         self._position = position if position in VALID_POSITIONS else "bottom-center"
         self._on_position_change = on_position_change
+        self._on_click_open = on_click_open
         if self._started:
             self.set_shortcut_label(self._shortcut_label)
             return
@@ -345,8 +348,10 @@ class FloatingStatusBar:
                     except Exception:
                         pass
             else:
-                # Single click clears transient error/ok back to Ready
+                # Single click clears transient error/ok AND opens/restores the existing main Clango window
                 self.update(visible=True, state="ready", text=f"Ready · {self._shortcut_label}")
+                if self._on_click_open:
+                    threading.Thread(target=self._on_click_open, daemon=True).start()
 
         root.bind("<ButtonPress-1>", _on_press)
         root.bind("<B1-Motion>", _on_motion)

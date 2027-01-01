@@ -41,14 +41,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "version": "1.2.0",
     "user_name": "",
     "setup_completed": False,
-    # Offline-first Clango Intelligence Model (optional cloud API keys tucked away)
+    # Smart Hybrid: uses high-accuracy Groq Whisper + AI grammar whenever a key is set,
+    # and seamlessly falls back to Clango Intelligence Model offline when no key / no internet / 429.
     "provider": "groq",  # groq | openai | custom (optional)
-    "speech_engine": "local",  # local (Clango Intelligence Model - default) | auto | cloud
+    "speech_engine": "auto",  # auto (Cloud accuracy + Offline fallback) | local | cloud
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "builtin",  # builtin (Clango Intelligence Text Engine - default) | llm (optional cloud)
+    "cleanup_engine": "llm",  # llm (real AI grammar when key set, auto offline fallback) | builtin
     "request_timeout_sec": 30,
     "enable_cleanup": True,
     # Shortcuts

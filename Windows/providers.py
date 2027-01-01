@@ -496,29 +496,38 @@ _REORDER_TIME_WORDS = frozenset({
     "thursday", "friday", "saturday", "sunday", "morning", "afternoon", "evening",
     "night", "am", "pm", "noon", "midnight", "later", "soon", "now", "week",
 })
-_REORDER_PRONOUNS = frozenset({"i", "we", "you", "he", "she", "they"})
+_REORDER_PRONOUNS = frozenset({"i", "we", "you", "he", "she", "they", "it"})
 _REORDER_PREPS = frozenset({"to", "for", "at", "on", "by", "with", "from", "about", "in", "of"})
+_NORMAL_OPENERS = frozenset({
+    "i", "we", "you", "he", "she", "they", "it", "this", "that", "there", "here",
+    "please", "just", "also", "always", "never", "let's", "lets", "don't", "dont",
+    "can", "cannot", "can't", "could", "will", "won't", "would", "should", "must",
+    "do", "does", "did", "didn't", "is", "are", "was", "were", "the", "a", "an",
+    "my", "our", "your", "his", "her", "their", "what", "why", "when", "where", "how",
+})
 
 
 def _reconstruct_scrambled_sentence(text: str) -> str:
-    """Offline Clango Intelligence reorderer for jumbled/fragmented short dictations."""
+    """Offline Clango Intelligence reorderer for clearly jumbled short phrases only.
+
+    Strictly avoids touching normal English sentences (like 'it cannot fix grammar').
+    """
     raw = (text or "").strip()
     if not raw or "\n" in raw or any(ch in raw for ch in ".!?,;:"):
         return raw
     words = raw.split()
-    if len(words) < 4 or len(words) > 12:
+    if len(words) < 4 or len(words) > 10:
         return raw
     lows = [w.lower() for w in words]
 
+    # Never touch sentences that already begin with a valid subject, article, modal, or helper word
+    if lows[0] in _NORMAL_OPENERS:
+        return raw
+
     has_trailing_prep = lows[-1] in _REORDER_PREPS
-    verb_idx = next((i for i, w in enumerate(lows) if w in _REORDER_VERBS), -1)
     pron_idx = next((i for i, w in enumerate(lows) if w in _REORDER_PRONOUNS), -1)
 
-    looks_scrambled = (
-        has_trailing_prep
-        or (pron_idx >= len(words) - 2 and pron_idx > 1)
-        or (verb_idx >= 2 and pron_idx == -1 and lows[0] not in ("please", "just", "also", "always", "never", "let's", "lets", "don't", "dont"))
-    )
+    looks_scrambled = has_trailing_prep or (pron_idx == len(words) - 1)
     if not looks_scrambled:
         return raw
 
@@ -607,10 +616,29 @@ def local_cleanup_fallback(raw_text: str) -> str:
     # 0. Apply explicit spoken punctuation marks first
     text = apply_spoken_punctuation(text)
 
-    # 1. Remove hesitation fillers & stuttered duplicate words ("the the", "please please", "to to")
+    # 1. Remove hesitation fillers, stuttered duplicate words, and clashing duplicate auxiliaries/articles
     text = re.sub(r"\b(um+|uh+|er+|ah+|hmm+)\b[,\s]*", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(you know|basically|literally|sort of|kind of)\b[,\s]*", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"\b([a-z]+)\s+\1\b", r"\1", text, flags=re.IGNORECASE)
+    clash_fixes = [
+        (r"\bwas\s+is\b", "is"),
+        (r"\bis\s+was\b", "was"),
+        (r"\bis\s+are\b", "are"),
+        (r"\bwas\s+were\b", "were"),
+        (r"\bhas\s+have\b", "have"),
+        (r"\bhad\s+has\b", "has"),
+        (r"\bthe\s+(a|an)\b", r"\1"),
+        (r"\b(a|an)\s+the\b", "the"),
+        (r"\bto\s+for\b", "to"),
+        (r"\bfor\s+to\b", "to"),
+        (r"\bgar\s+grammar\b", "grammar"),
+        (r"\bgrammer\b", "grammar"),
+        (r"\bclengo\b", "Clango"),
+        (r"\bclongo\b", "Clango"),
+        (r"\bklango\b", "Clango"),
+    ]
+    for pat, repl in clash_fixes:
+        text = re.sub(pat, repl, text, flags=re.IGNORECASE)
     # Remove filler 'like' only when surrounded by pauses/commas or after pronouns/auxiliaries
     text = re.sub(r"(?:,\s*|\s+)\blike\b(?:,\s*|\s+)(?=(?:send|buy|bring|meet|go|make|do|the|a|an|my|this|that|to|for|we|i)\b)", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"[ \t]{2,}", " ", text).strip(" ,")

@@ -208,6 +208,7 @@ class ClangoBridge:
                 theme=str(self._store.get("theme", "cloud")),
                 position=str(self._store.get("pill_position", "bottom-center")),
                 on_position_change=self._save_pill_position,
+                on_click_open=self._show_window,
             )
 
     def _on_loaded(self) -> None:
@@ -277,8 +278,15 @@ class ClangoBridge:
                 self._window.restore()
             except Exception:
                 pass
-            if self._hwnd and IS_WINDOWS:
-                ctypes.windll.user32.SetForegroundWindow(self._hwnd)
+        if IS_WINDOWS:
+            try:
+                hwnd = self._hwnd or _find_window_hwnd(APP_TITLE)
+                if hwnd:
+                    self._hwnd = hwnd
+                    ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                    ctypes.windll.user32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
         if self._store.get("show_recording_pill", True):
             hold_sc = str(self._store.get("shortcut_hold", "Ctrl+Shift+Space"))
             self._floating_bar.set_shortcut_label(hold_sc)
@@ -513,7 +521,14 @@ class ClangoBridge:
         def _worker() -> None:
             try:
                 vocab = self._store.vocab_terms()
-                raw = transcribe_audio(wav, self._store.config, prompt_hint=", ".join(vocab[:50]))
+                user_name = str(self._store.get("user_name", "")).strip()
+                hint_terms = ["Clango"]
+                if user_name:
+                    hint_terms.append(user_name)
+                for term in vocab[:45]:
+                    if term and term not in hint_terms:
+                        hint_terms.append(term)
+                raw = transcribe_audio(wav, self._store.config, prompt_hint=", ".join(hint_terms))
                 if not raw:
                     self._set_status("Ready to dictate", "", "Ready")
                     return
