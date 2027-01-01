@@ -26,8 +26,10 @@ if (-not (Test-Path "assets\clango.ico")) {
 }
 
 Write-Host "[Clango] Staging Whisper Small offline model (Clango Intelligence 2 · zero download for end users)..." -ForegroundColor Green
-New-Item -ItemType Directory -Force -Path "build\speech_models" | Out-Null
-& $PythonExe -c "import hashlib, requests; from pathlib import Path; out = Path('build/speech_models/clango-whisper-small-en.bin'); expected = 'bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30'; url = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin'; out.parent.mkdir(parents=True, exist_ok=True); need = not (out.exists() and out.stat().st_size > 1000000); (lambda: print('Cached:', out.name))() if not need else (lambda: (lambda r: (r.raise_for_status(), tmp := out.with_suffix('.tmp'), sha := hashlib.sha256(), f := tmp.open('wb'), [f.write(c) or sha.update(c) for c in r.iter_content(1048576) if c], f.close(), (sha.hexdigest().lower()==expected or (_ for _ in ()).throw(ValueError('SHA mismatch'))), tmp.replace(out), print('Bundled:', out.name)))(requests.get(url, stream=True, timeout=120)))()"
+& $PythonExe "Windows\stage_models.py"
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to stage bundled Whisper Small model"
+}
 
 Write-Host "[Clango] Building dist\Clango.exe (v2.0.0)..." -ForegroundColor Green
 & $PyInstallerExe `
