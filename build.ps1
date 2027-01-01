@@ -25,12 +25,13 @@ if (-not (Test-Path "assets\clango.ico")) {
     & $PythonExe "Windows\generate_assets.py"
 }
 
-Write-Host "[Clango] Staging offline speech runtime (no PyAV bloat)..." -ForegroundColor Green
-New-Item -ItemType Directory -Force -Path "build\speech_native" | Out-Null
+Write-Host "[Clango] Staging offline speech runtime & bundled English model pack (zero download for end users)..." -ForegroundColor Green
+New-Item -ItemType Directory -Force -Path "build\speech_native", "build\speech_models" | Out-Null
 Remove-Item -Force -ErrorAction SilentlyContinue "build\speech_native\*"
 & $PythonExe -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.pyd')) + list(d.glob('_native*.so')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
+& $PythonExe -c "import gzip, hashlib, requests; from pathlib import Path; out = Path('build/speech_models'); out.mkdir(parents=True, exist_ok=True); packs = [('clango-vad.bin', 'https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/silero_vad.onnx.gz', '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13'), ('clango-en-pack.bin', 'https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-es-it-pt.tzf.gz', '7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20')]; [print('Cached:', f) if (out/f).exists() and (out/f).stat().st_size > 100000 else (lambda b: (hashlib.sha256(b).hexdigest().lower()==s or (_ for _ in ()).throw(ValueError(f)), (out/f).write_bytes(gzip.decompress(b)), print('Bundled:', f)))(requests.get(u, timeout=120).content) for f,u,s in packs]"
 
-Write-Host "[Clango] Building dist\Clango.exe (v1.1.0)..." -ForegroundColor Green
+Write-Host "[Clango] Building dist\Clango.exe (v1.3.0)..." -ForegroundColor Green
 & $PyInstallerExe `
     --noconfirm `
     --clean `
@@ -42,6 +43,7 @@ Write-Host "[Clango] Building dist\Clango.exe (v1.1.0)..." -ForegroundColor Gree
     --add-data "assets;assets" `
     --add-data "Windows\ui;Windows\ui" `
     --add-data "build\speech_native;speech_native" `
+    --add-data "build\speech_models;speech_models" `
     --exclude-module "av" `
     --paths "Windows" `
     --hidden-import "pystray._win32" `

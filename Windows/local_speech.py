@@ -83,6 +83,22 @@ def _resolve_pack_key(language: str = "en") -> str:
     return _LANG_TO_PACK.get(low, "en")
 
 
+def _resolve_pack_file(key: str) -> Path:
+    """Find a speech pack file — prefer bundled files inside the app/installer FIRST (zero download!)."""
+    fname = _PACK_DEFS[key]["file"]
+    base = get_base_dir()
+    candidates = [
+        base / "speech_models" / fname,
+        Path(sys.executable).resolve().parent / "models" / fname,
+        Path(__file__).resolve().parent.parent / "build" / "speech_models" / fname,
+        get_models_dir() / fname,
+    ]
+    for c in candidates:
+        if c.exists() and c.stat().st_size > 10000:
+            return c
+    return get_models_dir() / fname
+
+
 def _find_native_binary() -> Optional[Path]:
     """Locate the compiled Clango Speech Agent native extension without importing PyAV."""
     exts = (".pyd", ".so", ".dylib")
@@ -161,8 +177,9 @@ class ClangoSpeechAgent:
 
     def is_pack_downloaded(self, language: str = "en") -> bool:
         key = _resolve_pack_key(language)
-        mdir = get_models_dir()
-        return (mdir / _PACK_DEFS["vad"]["file"]).exists() and (mdir / _PACK_DEFS[key]["file"]).exists()
+        vad_p = _resolve_pack_file("vad")
+        asr_p = _resolve_pack_file(key)
+        return vad_p.exists() and vad_p.stat().st_size > 10000 and asr_p.exists() and asr_p.stat().st_size > 10000
 
     def get_status(self, language: str = "en") -> dict[str, Any]:
         key = _resolve_pack_key(language)
@@ -201,10 +218,11 @@ class ClangoSpeechAgent:
         key: str,
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> Path:
+        existing = _resolve_pack_file(key)
+        if existing.exists() and existing.stat().st_size > 10000:
+            return existing
         info = _PACK_DEFS[key]
         dest = get_models_dir() / info["file"]
-        if dest.exists() and dest.stat().st_size > 10000:
-            return dest
 
         self._downloading.add(key)
         tmp_gz = dest.with_suffix(".gz.tmp")
@@ -274,9 +292,8 @@ class ClangoSpeechAgent:
         if pack_key in self._loaded_models:
             return self._loaded_models[pack_key]
         mod = self._load_native_mod()
-        mdir = get_models_dir()
-        vad_bytes = (mdir / _PACK_DEFS["vad"]["file"]).read_bytes()
-        asr_bytes = (mdir / _PACK_DEFS[pack_key]["file"]).read_bytes()
+        vad_bytes = _resolve_pack_file("vad").read_bytes()
+        asr_bytes = _resolve_pack_file(pack_key).read_bytes()
         threads = max(1, min(4, (os.cpu_count() or 2)))
         model = mod.NativeModel(asr_bytes, vad_bytes, threads)
         self._loaded_models[pack_key] = model

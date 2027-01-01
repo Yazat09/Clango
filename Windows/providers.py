@@ -251,7 +251,7 @@ def transcribe_audio(
     model = str(config.get("transcription_model", "whisper-large-v3-turbo")).strip()
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
-    speech_engine = str(config.get("speech_engine", "cloud")).strip().lower()
+    speech_engine = str(config.get("speech_engine", "local")).strip().lower()
 
     def _run_local_agent() -> str:
         from local_speech import SpeechAgentError, get_speech_agent

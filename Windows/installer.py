@@ -100,7 +100,7 @@ def _register_uninstaller(install_dir: Path, dest_uninst: Path, icon_path: str) 
 
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_REG_KEY) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "Clango")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.2.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.3.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "Yajat Bhavsar")
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, f"{icon_path},0")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
@@ -214,7 +214,7 @@ class InstallerAPI:
             else:
                 icon_target = str(dest_exe)
 
-            # Write clean high-accuracy cloud-first config (exact v1.0.1 quality; zero hardcoded keys)
+            # Write clean v1.3.0 offline-first config (bundled model pre-installed; Groq key strictly optional)
             user_name = str(data.get("user_name", "")).strip()
             api_key = str(data.get("api_key", "")).strip()
             self._store.set("user_name", user_name)
@@ -222,9 +222,12 @@ class InstallerAPI:
             self._store.set("base_url", "https://api.groq.com/openai/v1")
             if api_key:
                 self._store.set("api_key", api_key)
-            self._store.set("speech_engine", "cloud")
-            self._store.set("cleanup_engine", "llm")
-            self._store.set("restore_cloud_v12_done", True)
+                self._store.set("speech_engine", "auto")
+                self._store.set("cleanup_engine", "llm")
+            else:
+                self._store.set("speech_engine", "local")
+                self._store.set("cleanup_engine", "builtin")
+            self._store.set("offline_v13_migrated", True)
             self._store.set("transcription_model", str(data.get("transcription_model", "whisper-large-v3-turbo")))
             self._store.set("cleanup_model", "llama-3.1-8b-instant")
             self._store.set("setup_completed", True)
@@ -330,7 +333,7 @@ def main() -> None:
         html_path = Path(__file__).resolve().parent / "ui" / "installer.html"
 
     win = webview.create_window(
-        "Setup - Clango v1.2.0",
+        "Setup - Clango v1.3.0",
         url=html_path.as_uri(),
         js_api=api,
         width=740,

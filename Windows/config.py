@@ -38,17 +38,18 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "user_name": "",
     "setup_completed": False,
-    # High-accuracy cloud-first pipeline (Groq Whisper Large v3 Turbo + Llama AI grammar — same accuracy as v1.0.1!)
-    "provider": "groq",  # groq | openai | custom
-    "speech_engine": "cloud",  # cloud (best accuracy for Indian names & accents) | auto | local
+    # v1.3.0 Offline-first: built-in speech model bundled right inside the app (zero API key required!)
+    # Optional Groq / OpenAI cloud key remains available inside Settings -> Providers.
+    "provider": "groq",  # groq | openai | custom (optional)
+    "speech_engine": "local",  # local (bundled offline default) | auto | cloud
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "llm",  # llm (real AI grammar & punctuation) | builtin
+    "cleanup_engine": "builtin",  # builtin (offline instant default) | llm (optional cloud)
     "request_timeout_sec": 30,
     "enable_cleanup": True,
     # Shortcuts
@@ -187,12 +188,12 @@ class ConfigStore:
         if isinstance(loaded, dict) and not loaded.get("rate_limit_safe_v1", False):
             merged["live_typing_while_holding"] = False
             merged["rate_limit_safe_v1"] = True
-        # One-time restore migration: switch existing configs back to high-accuracy Cloud Whisper + AI Grammar
-        # (matches v1.0.1 accuracy — stops silently dropping speech into the tiny offline model!)
-        if isinstance(loaded, dict) and not loaded.get("restore_cloud_v12_done", False):
-            merged["speech_engine"] = "cloud"
-            merged["cleanup_engine"] = "llm"
-            merged["restore_cloud_v12_done"] = True
+        # One-time v1.3.0 migration: default to bundled offline engine (optional Groq key stays preserved!)
+        if isinstance(loaded, dict) and not loaded.get("offline_v13_migrated", False):
+            merged["speech_engine"] = "local"
+            merged["cleanup_engine"] = "builtin"
+            merged["version"] = DEFAULT_CONFIG["version"]
+            merged["offline_v13_migrated"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:
@@ -210,17 +211,10 @@ class ConfigStore:
         self.config[key] = value
 
     def needs_setup(self) -> bool:
-        """Return True when config.json is absent or cloud API key is empty (unless offline-only chosen)."""
+        """Return True on first launch when config.json is absent or setup has not completed (no API key required)."""
         if not self.config_existed:
             return True
         if not self.config.get("setup_completed", False):
-            return True
-        speech_engine = str(self.config.get("speech_engine", "cloud")).lower()
-        if speech_engine == "local":
-            return False
-        api_key = str(self.config.get("api_key", "")).strip()
-        provider = str(self.config.get("provider", "groq")).lower()
-        if provider in ("groq", "openai") and not api_key:
             return True
         return False
 

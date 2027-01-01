@@ -1,7 +1,7 @@
-# Clango v1.2
+# Clango v1.3
 
 **Clango by Yajat Bhavsar** ([Yazat09/Clango](https://github.com/Yazat09/Clango))  
-Professional, fast, offline-first cross-platform desktop voice dictation powered by the **Clango Intelligence Model**, **Spatial Frost Glassmorphism UI**, and a **Custom Theme Color Maker** — zero API key or rate limits required.
+Professional, fast, **100% offline-bundled** cross-platform desktop voice dictation with **Solid-Color Neumorphism UI**, **Custom Theme Color Maker**, and pre-installed speech model + English & Indian names dictionaries — zero external downloads, zero API key required. Optional Groq / OpenAI cloud mode remains available inside **Settings → Providers**.
 
 Zero Python, Node.js, or external runtime installations required by the end user.
 

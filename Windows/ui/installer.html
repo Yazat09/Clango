@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Setup - Clango v1.2.0</title>
+<title>Setup - Clango v1.3.0</title>
 <style>
   :root {
     --side-bg: #081214;
@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">v1.2.0 Installer</div>
+        <div class="side-ver">v1.3.0 Installer</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -260,7 +260,7 @@ function render() {
   if (step === 0) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Welcome to the Clango v1.2.0 Setup Wizard</h1>
+        <h1>Welcome to the Clango v1.3.0 Setup Wizard</h1>
         <p>This wizard will install Clango Voice Dictation on your computer.</p>
       </div>
       <div class="box">
@@ -298,34 +298,42 @@ function render() {
   } else if (step === 2) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Groq API Key (Recommended for High Accuracy)</h1>
-        <p>Use your free Groq key for accurate Indian names, accents, grammar &amp; punctuation. Nothing is pre-filled.</p>
+        <h1>Built-in Offline Speech Engine</h1>
+        <p>Pre-installed inside Setup — zero external download, zero API key, zero rate limits.</p>
       </div>
-      <div class="box">
-        <div class="row-between" style="margin-bottom:6px;">
-          <label class="fl" style="margin:0;">Groq API Key (free tier, blank by default)</label>
-          <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Free Groq Key ↗</button>
+      <div class="box" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10);">
+        <div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:4px;">✓ Ready Offline Immediately After Install</div>
+        <div style="font-size:12px;color:var(--sec);line-height:1.5;">
+          Includes the bundled offline speech model + voice activity detector + English dictionary A to Z + all categorized Indian names files. Just press <b>Enter</b> or <b>Next &gt;</b>!
         </div>
-        <div class="row">
-          <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Paste your gsk_... key here" autocomplete="off" spellcheck="false" />
-          <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
-          <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
-          <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
-          <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
-          <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
-        </div>
+      </div>
+      <details class="box" style="cursor:pointer;">
+        <summary style="font-size:12.5px;font-weight:700;color:var(--sec);">Optional: Add a Groq API Key (higher accuracy on Indian accents/names) ▾</summary>
         <div style="margin-top:10px;">
-          <label class="fl">Speech Recognition Model</label>
-          <select id="inp-wmodel">
-            <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fast + High Accuracy)</option>
-            <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents)</option>
-          </select>
+          <div class="row-between" style="margin-bottom:6px;">
+            <label class="fl" style="margin:0;">Optional Groq API Key (blank by default)</label>
+            <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Free Groq Key ↗</button>
+          </div>
+          <div class="row">
+            <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Optional — leave blank for 100% offline mode" autocomplete="off" spellcheck="false" />
+            <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
+            <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
+            <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
+            <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
+            <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="fl">Optional Cloud Model</label>
+            <select id="inp-wmodel">
+              <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fast + High Accuracy)</option>
+              <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents)</option>
+            </select>
+          </div>
         </div>
-      </div>
-      <p style="font-size:11px;color:var(--muted);">No hardcoded keys — you can also update this anytime in Settings → Providers.</p>`;
+      </details>`;
   } else if (step === 3) {
     c.innerHTML = `
       <div class="page-head">
@@ -354,14 +362,14 @@ function render() {
       <div class="box">
         <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
         <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
-        <div class="log-box" id="inst-log">Starting Clango v1.2.0 installation...\n</div>
+        <div class="log-box" id="inst-log">Starting Clango v1.3.0 installation...\n</div>
       </div>`;
   } else {
     const ok = installResult?.ok;
     c.innerHTML = `
       <div class="page-head">
         <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
-        <p>${ok ? 'Setup has finished installing Clango v1.2.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+        <p>${ok ? 'Setup has finished installing Clango v1.3.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
       </div>
       ${ok ? `
       <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
@@ -371,7 +379,7 @@ function render() {
         <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
         <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
       </div>
-      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.2.0 now</b></label>` :
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.3.0 now</b></label>` :
       `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
   }
 }
