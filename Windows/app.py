@@ -34,6 +34,7 @@ from providers import (
     request_visual_json,
     test_connection,
     transcribe_audio,
+    transcribe_audio_with_meta,
 )
 from theme import (
     get_exports_dir,
@@ -530,17 +531,25 @@ class ClangoBridge:
                 for term in vocab[:45]:
                     if term and term not in hint_terms:
                         hint_terms.append(term)
-                # Step 1: Full-utterance transcription (never emits partial scrambled words)
-                raw = transcribe_audio(wav, self._store.config, prompt_hint=", ".join(hint_terms))
+                prompt_ctx = f"Speaker: {user_name}. Dictionary: " + ", ".join(hint_terms) if user_name else ", ".join(hint_terms)
+                vocab_for_ai = ([user_name] + vocab) if user_name else vocab
+                # Step 1: Full-utterance transcription (tracks exact Cloud vs Offline engine — never silent)
+                raw, engine_used, fallback_reason = transcribe_audio_with_meta(
+                    wav, self._store.config, prompt_hint=prompt_ctx
+                )
                 if not raw:
                     self._set_status("Ready to dictate", "", "Ready")
                     return
+
+                # Surface an honest notice if user had an API key in Auto mode and Cloud fell back offline
+                if fallback_reason and str(self._store.get("api_key", "")).strip():
+                    self._emit("toast", {"msg": f"Cloud error -> Offline fallback: {fallback_reason}", "err": True})
 
                 # Step 2: Format, polish, fix grammar/punctuation, and resolve Indian names before output
                 self._set_status("Formatting & polishing...", "working", "Polishing")
 
                 if edit_sel:
-                    rewritten = edit_selected_text(edit_sel, raw, self._store.config, vocab)
+                    rewritten = edit_selected_text(edit_sel, raw, self._store.config, vocab_for_ai)
                     final = self._dict.apply_custom_casing(rewritten, vocab, user_name=user_name)
                     kind = "edit"
                     insert_txt = final
@@ -560,7 +569,7 @@ class ClangoBridge:
                     return
                 elif mode == "hold" and live_so_far:
                     # ALWAYS replace the live draft in the active field with the EXACT polished text!
-                    cleaned = cleanup_transcript(raw, self._store.config, vocab)
+                    cleaned = cleanup_transcript(raw, self._store.config, vocab_for_ai)
                     final = self._dict.apply_custom_casing(cleaned, vocab, user_name=user_name)
                     if hwnd and final != live_so_far:
                         send_backspaces(len(live_so_far))
@@ -570,7 +579,7 @@ class ClangoBridge:
                         insert_txt = ""
                     kind = "live"
                 else:
-                    cleaned = cleanup_transcript(raw, self._store.config, vocab)
+                    cleaned = cleanup_transcript(raw, self._store.config, vocab_for_ai)
                     final = self._dict.apply_custom_casing(cleaned, vocab, user_name=user_name)
                     insert_txt = final
                     kind = "dictation"
@@ -605,9 +614,15 @@ class ClangoBridge:
                     self._store.create_doc("notes", f"Session {time.strftime('%H:%M')}", ts + final)
 
                 entry = self._store.add_log(
-                    kind=kind, status="ok", text=final, raw_text=raw, duration_sec=duration, target_app=title
+                    kind=kind,
+                    status="ok",
+                    text=final,
+                    raw_text=raw,
+                    duration_sec=duration,
+                    target_app=title,
+                    engine=f"{engine_used}: {fallback_reason}" if fallback_reason else engine_used,
                 )
-                self._emit("dictation", {"raw": raw, "final": final, "log_entry": entry})
+                self._emit("dictation", {"raw": raw, "final": final, "engine": engine_used, "fallback_reason": fallback_reason, "log_entry": entry})
                 self._set_status("Ready to dictate", "", "Ready")
             except ProviderError as exc:
                 entry = self._store.add_log(kind="error", status="error", error=str(exc), duration_sec=duration, target_app=title)

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Setup - Clango v1.4.0</title>
+<title>Setup - Clango v1.4.1</title>
 <style>
   :root {
     --side-bg: #081214;
@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">v1.4.0 Installer</div>
+        <div class="side-ver">v1.4.1 Installer</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -172,7 +172,7 @@ const D = {
   desktop_shortcut: true,
   start_menu_shortcut: true,
   api_key: '',
-  transcription_model: 'whisper-large-v3-turbo',
+  transcription_model: 'whisper-large-v3',
   launch_after: true,
   shortcuts: {
     shortcut_hold: 'Ctrl+Shift+Space',
@@ -260,7 +260,7 @@ function render() {
   if (step === 0) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Welcome to the Clango v1.4.0 Setup Wizard</h1>
+        <h1>Welcome to the Clango v1.4.1 Setup Wizard</h1>
         <p>This wizard will install Clango Voice Dictation on your computer.</p>
       </div>
       <div class="box">
@@ -320,8 +320,8 @@ function render() {
         <div style="margin-top:10px;">
           <label class="fl">Cloud Model (Clango Intelligence 3)</label>
           <select id="inp-wmodel">
+            <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents — Recommended)</option>
             <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fast + High Accuracy)</option>
-            <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents)</option>
           </select>
         </div>
       </div>
@@ -360,14 +360,14 @@ function render() {
       <div class="box">
         <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
         <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
-        <div class="log-box" id="inst-log">Starting Clango v1.4.0 installation...\n</div>
+        <div class="log-box" id="inst-log">Starting Clango v1.4.1 installation...\n</div>
       </div>`;
   } else {
     const ok = installResult?.ok;
     c.innerHTML = `
       <div class="page-head">
         <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
-        <p>${ok ? 'Setup has finished installing Clango v1.4.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+        <p>${ok ? 'Setup has finished installing Clango v1.4.1 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
       </div>
       ${ok ? `
       <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
@@ -377,7 +377,7 @@ function render() {
         <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
         <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
       </div>
-      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.4.0 now</b></label>` :
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.4.1 now</b></label>` :
       `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
   }
 }

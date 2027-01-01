@@ -187,7 +187,10 @@ class AudioRecorder:
         return max(0.0, time.monotonic() - self._started_at)
 
     def _callback(self, indata, frames, time_info, status) -> None:  # noqa: ARG002
-        chunk = np.array(indata[:, 0], dtype=np.float32, copy=True)
+        if getattr(indata, "ndim", 1) > 1 and indata.shape[1] > 1:
+            chunk = np.mean(indata, axis=1, dtype=np.float32).copy()
+        else:
+            chunk = np.array(indata[:, 0], dtype=np.float32, copy=True)
         rms = float(np.sqrt(np.mean(np.square(chunk)))) if chunk.size else 0.0
         # Normalize gently for UI meter visibility
         norm = min(1.0, rms * 8.5)
@@ -217,27 +220,39 @@ class AudioRecorder:
             self._frames = []
             self._level = 0.0
 
-        # Open the cleanest device (prefer WASAPI/DirectSound) at its NATIVE sample rate
-        # and downsample cleanly to 16 kHz with an anti-aliased low-pass filter!
-        target_idx = device_index if device_index is not None else _best_default_input_index()
-        open_attempts: list[tuple[Optional[int], int]] = []
-        if target_idx is not None:
+        # When using System Default, try Windows' native 16 kHz beamformed stream FIRST (matching v1.1.0)
+        # so Microphone Array DSP / noise suppression / AGC remain active instead of raw 1-capsule WASAPI.
+        open_attempts: list[tuple[Optional[int], int, int]] = []
+        if device_index is None:
+            open_attempts.append((None, self.sample_rate, 1))
+        else:
             try:
-                dev_info = sd.query_devices(target_idx)
+                dev_info = sd.query_devices(device_index)
+                max_ch = max(1, min(2, int(dev_info.get("max_input_channels", 1) or 1)))
                 native_sr = int(round(float(dev_info.get("default_samplerate", 48000) or 48000)))
-                open_attempts.append((target_idx, native_sr))
+                open_attempts.append((device_index, self.sample_rate, 1))
+                if (native_sr, max_ch) != (self.sample_rate, 1):
+                    open_attempts.append((device_index, native_sr, max_ch))
             except Exception:
-                open_attempts.append((target_idx, self.sample_rate))
-        open_attempts.append((None, self.sample_rate))
+                open_attempts.append((device_index, self.sample_rate, 1))
+        best_idx = _best_default_input_index()
+        if best_idx is not None:
+            try:
+                b_info = sd.query_devices(best_idx)
+                b_ch = max(1, min(2, int(b_info.get("max_input_channels", 1) or 1)))
+                b_sr = int(round(float(b_info.get("default_samplerate", 48000) or 48000)))
+                open_attempts.append((best_idx, b_sr, b_ch))
+            except Exception:
+                open_attempts.append((best_idx, 48000, 1))
 
         last_exc: Optional[Exception] = None
         self._stream = None
-        for dev_i, sr in open_attempts:
+        for dev_i, sr, ch_cnt in open_attempts:
             try:
                 self._capture_rate = sr
                 stream = sd.InputStream(
                     samplerate=sr,
-                    channels=1,
+                    channels=ch_cnt,
                     dtype="float32",
                     device=dev_i,
                     blocksize=max(512, int(round(sr * 0.032))),

@@ -38,7 +38,7 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.4.0",
+    "version": "1.4.1",
     "user_name": "",
     "setup_completed": False,
     # Clango Intelligence 3 (default): Cloud Whisper + AI grammar whenever a key is saved,
@@ -47,7 +47,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "speech_engine": "auto",  # auto (Clango Intelligence 3) | cloud | local (Clango Intelligence 1/2)
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
-    "transcription_model": "whisper-large-v3-turbo",
+    "transcription_model": "whisper-large-v3",
     "cleanup_model": "llama-3.1-8b-instant",
     "cleanup_engine": "llm",  # llm (AI polish with offline fallback) | builtin
     "request_timeout_sec": 30,
@@ -117,7 +117,7 @@ PROVIDER_PRESETS: dict[str, dict[str, str]] = {
     "groq": {
         "label": "Groq",
         "base_url": "https://api.groq.com/openai/v1",
-        "transcription_model": "whisper-large-v3-turbo",
+        "transcription_model": "whisper-large-v3",
         "cleanup_model": "llama-3.1-8b-instant",
     },
     "openai": {
@@ -198,6 +198,12 @@ class ConfigStore:
             merged["version"] = DEFAULT_CONFIG["version"]
             merged["v11_speech_restored"] = True
             merged["process_first_v14"] = True
+        # One-time v1.4.1 migration: upgrade default Groq Whisper Turbo -> full Whisper Large v3 for proper names
+        if isinstance(loaded, dict) and not loaded.get("v141_whisper_v3", False):
+            if str(merged.get("provider", "groq")).lower() == "groq" and str(merged.get("transcription_model", "")).lower() in ("", "whisper-large-v3-turbo"):
+                merged["transcription_model"] = "whisper-large-v3"
+            merged["version"] = DEFAULT_CONFIG["version"]
+            merged["v141_whisper_v3"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:
@@ -274,6 +280,7 @@ class ConfigStore:
         status: str = "ok",
         error: str = "",
         target_app: str = "",
+        engine: str = "",
         visual_type: str = "",
         visual_code: str = "",
         png_path: str = "",
@@ -286,6 +293,7 @@ class ConfigStore:
             "status": status,  # ok | error | warning
             "duration_sec": round(float(duration_sec), 2),
             "target_app": target_app,
+            "engine": engine,
             "text": text,
             "raw_text": raw_text,
             "error": error,

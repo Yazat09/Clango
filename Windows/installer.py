@@ -100,7 +100,7 @@ def _register_uninstaller(install_dir: Path, dest_uninst: Path, icon_path: str) 
 
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_REG_KEY) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "Clango")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.4.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.4.1")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "Yajat Bhavsar")
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, f"{icon_path},0")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
@@ -228,9 +228,10 @@ class InstallerAPI:
             self._store.set("process_settle_ms", 1100)
             self._store.set("v11_speech_restored", True)
             self._store.set("process_first_v14", True)
-            self._store.set("transcription_model", str(data.get("transcription_model", "whisper-large-v3-turbo")))
+            self._store.set("transcription_model", str(data.get("transcription_model", "whisper-large-v3")))
             self._store.set("cleanup_model", "llama-3.1-8b-instant")
             self._store.set("setup_completed", True)
+            self._store.set("v141_whisper_v3", True)
             shortcuts = data.get("shortcuts", {})
             if isinstance(shortcuts, dict):
                 for k, v in shortcuts.items():
@@ -333,7 +334,7 @@ def main() -> None:
         html_path = Path(__file__).resolve().parent / "ui" / "installer.html"
 
     win = webview.create_window(
-        "Setup - Clango v1.4.0",
+        "Setup - Clango v1.4.1",
         url=html_path.as_uri(),
         js_api=api,
         width=740,

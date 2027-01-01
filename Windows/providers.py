@@ -237,38 +237,43 @@ def test_connection(config: dict[str, Any]) -> tuple[bool, str]:
         return False, _friendly_http_error(exc, base_url)
 
 
-def transcribe_audio(
+def transcribe_audio_with_meta(
     wav_bytes: bytes,
     config: dict[str, Any],
     prompt_hint: str = "",
-) -> str:
-    """Transcribe WAV audio using Whisper-compatible /audio/transcriptions."""
+) -> tuple[str, str, str]:
+    """Transcribe WAV audio and return (text, engine_used, fallback_reason).
+
+    Never hides why a fallback to Clango Intelligence 1 occurred so the user always knows
+    whether Cloud Whisper or the local offline model produced the transcript.
+    """
     if not wav_bytes:
-        return ""
+        return "", "", ""
     base_url = _normalize_base_url(config.get("base_url", ""))
     provider = str(config.get("provider", "groq")).lower()
     api_key = str(config.get("api_key", "")).strip()
-    model = str(config.get("transcription_model", "whisper-large-v3-turbo")).strip()
+    model = str(config.get("transcription_model", "whisper-large-v3")).strip()
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
     speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
 
-    def _run_local_agent() -> str:
+    def _run_local_agent(reason: str = "") -> tuple[str, str, str]:
         from local_speech import SpeechAgentError, get_speech_agent
 
         agent = get_speech_agent()
         try:
-            return agent.transcribe_wav(wav_bytes, language=language, auto_download=True)
+            txt = agent.transcribe_wav(wav_bytes, language=language, auto_download=True)
+            tier = "Clango Intelligence 2" if str(language).lower().startswith(("hi", "mr", "ur")) else "Clango Intelligence 1"
+            label = f"{tier} (Offline Fallback)" if reason else f"{tier} (Offline)"
+            return txt, label, reason
         except SpeechAgentError as exc:
             raise ProviderError(str(exc)) from exc
 
-    # Run local offline model ONLY when user explicitly selects 'local' mode.
-    # Default 'cloud' mode always uses high-accuracy Groq/OpenAI Whisper (matching v1.0.1 quality).
     if speech_engine == "local":
-        return _run_local_agent()
+        return _run_local_agent("")
     if provider in ("groq", "openai") and not api_key:
         if speech_engine == "auto":
-            return _run_local_agent()
+            return _run_local_agent("No API key saved in Settings -> Providers")
         raise ProviderError("No API key configured. Open Settings -> Providers and paste your free Groq API key for accurate speech recognition.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
@@ -282,20 +287,17 @@ def transcribe_audio(
     url = f"{base_url}/audio/transcriptions"
     models_to_try = [model]
     if "groq.com" in base_url:
-        for alt in ("whisper-large-v3-turbo", "whisper-large-v3"):
+        for alt in ("whisper-large-v3", "whisper-large-v3-turbo"):
             if alt not in models_to_try:
                 models_to_try.append(alt)
     models_to_try = _order_by_cooldown(models_to_try)
 
-    # If every Whisper model is actively cooling down from a 429, switch straight to Clango Intelligence Model in Auto mode.
     if models_to_try and all(_cooldown_remaining(m) > 0 for m in models_to_try):
-        if speech_engine == "auto":
-            return _run_local_agent()
         soonest = min(_cooldown_remaining(m) for m in models_to_try)
-        raise ProviderError(
-            f"All speech models are cooling down from Groq rate limits (429). "
-            f"{_format_retry_after(str(soonest))}"
-        )
+        reason = f"Groq rate limit cooldown ({_format_retry_after(str(soonest)) or 'wait a moment'})"
+        if speech_engine == "auto":
+            return _run_local_agent(reason)
+        raise ProviderError(f"All speech models are cooling down from Groq rate limits (429). {_format_retry_after(str(soonest))}")
 
     last_err: Exception | None = None
     dynamic_tried = False
@@ -321,23 +323,22 @@ def transcribe_audio(
                         live = _pick_live_groq_whisper_model(config, base_url, timeout)
                         if live and live not in models_to_try:
                             models_to_try.append(live)
-                    break  # Immediately try next active Whisper fallback model
+                    break
                 if resp.status_code == 429:
                     retry_secs = _extract_retry_seconds(resp)
                     last_err = ProviderError(_format_429_error(resp, attempt_model))
-                    # Retry the same model once ONLY for very brief per-minute blips (<= 2.5s).
                     if retry == 0 and retry_secs is not None and retry_secs <= 2.5:
                         time.sleep(max(0.5, retry_secs))
                         continue
                     _mark_rate_limited(attempt_model, retry_secs)
-                    break  # Immediately switch to alternate Whisper model bucket
+                    break
                 _check_response(resp)
                 payload = resp.json()
                 text = str(payload.get("text", "")).strip()
                 hallucinations = {"thank you.", "thank you", "thanks for watching.", "thanks for watching", "you", "bye."}
                 if text.lower() in hallucinations and len(wav_bytes) < 28000:
-                    return ""
-                return text
+                    return "", f"Cloud · {attempt_model}", ""
+                return text, f"Cloud · {attempt_model}", ""
             except ProviderError as exc:
                 last_err = exc
                 break
@@ -345,14 +346,23 @@ def transcribe_audio(
                 last_err = ProviderError(_friendly_http_error(exc, base_url))
                 break
     if last_err:
-        # In Auto mode, seamlessly fall back to Clango Intelligence Model on 429 or network error!
         if speech_engine == "auto":
             try:
-                return _run_local_agent()
+                return _run_local_agent(str(last_err))
             except ProviderError:
                 raise last_err
         raise last_err
-    return ""
+    return "", "", ""
+
+
+def transcribe_audio(
+    wav_bytes: bytes,
+    config: dict[str, Any],
+    prompt_hint: str = "",
+) -> str:
+    """Transcribe WAV audio using Cloud Whisper / Clango Intelligence fallback."""
+    text, _engine, _reason = transcribe_audio_with_meta(wav_bytes, config, prompt_hint=prompt_hint)
+    return text
 
 
 def _resolve_self_corrections(text: str) -> str:
