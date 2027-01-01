@@ -1,0 +1,43 @@
+name: ClangoMobile
+options:
+  bundleIdPrefix: com.yajatbhavsar
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "2.1.0"
+    CURRENT_PROJECT_VERSION: "21"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+targets:
+  Clango:
+    type: application
+    platform: iOS
+    sources:
+      - path: ClangoApp
+      - path: Shared
+    resources:
+      - path: ../shared/clango-mobile.html
+      - path: ../../Resources/indian_names
+      - path: ../../assets/clango.png
+    info:
+      path: ClangoApp/Info.plist
+    dependencies:
+      - target: ClangoKeyboard
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yajatbhavsar.clango
+  ClangoKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ClangoKeyboardExtension
+      - path: Shared
+    resources:
+      - path: ../../Resources/indian_names
+    info:
+      path: ClangoKeyboardExtension/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yajatbhavsar.clango.keyboard

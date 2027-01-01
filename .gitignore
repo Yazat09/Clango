@@ -23,3 +23,10 @@ desktop.ini
 
 # Local generated icons / temp
 assets/clango.icns
+
+# Mobile build & staged asset caches
+Mobile/android/.gradle/
+Mobile/android/app/build/
+Mobile/android/app/src/main/assets/
+Mobile/android/app/src/main/res/drawable/
+Mobile/ios/*.xcodeproj/

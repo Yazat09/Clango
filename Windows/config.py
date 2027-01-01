@@ -38,14 +38,14 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "user_name": "",
     "setup_completed": False,
-    # v2.0.0: Bundled OpenAI Whisper Small offline (Clango Intelligence 2) requires ZERO API key.
-    # Optional Groq Cloud key enables Clango Intelligence 3 (Whisper Large v3 + AI Polish) with automatic offline fallback.
+    # v2.1.0: Bundled Clango X2 offline speech model requires ZERO API key.
+    # Optional Groq Cloud key enables Clango X3 Hybrid with automatic Clango X2 offline fallback.
     "provider": "groq",  # groq | openai | custom (optional)
-    "speech_engine": "auto",  # auto (Cloud if key saved, else Whisper Small Offline) | local (Offline only) | cloud
-    "offline_model_tier": "small",  # small (Clango Intelligence 2 bundled) | base (Clango Intelligence 1 fast)
+    "speech_engine": "auto",  # auto (Cloud if key saved, else Clango X2 Offline) | local | cloud
+    "offline_model_tier": "small",  # small (Clango X2 bundled) | base (Clango X1 fast)
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3",
@@ -199,13 +199,13 @@ class ConfigStore:
             merged["version"] = DEFAULT_CONFIG["version"]
             merged["v11_speech_restored"] = True
             merged["process_first_v14"] = True
-        # One-time v2.0.0 migration: enable bundled Whisper Small offline engine cleanly (Groq remains optional)
-        if isinstance(loaded, dict) and not loaded.get("v20_whisper_small", False):
+        # One-time v2.1.0 migration: enable Clango X2 bundled offline + pan-India name recovery
+        if isinstance(loaded, dict) and not loaded.get("v21_clango_x", False):
             merged.setdefault("offline_model_tier", "small")
             if str(merged.get("speech_engine", "")).lower() == "cloud" and not str(merged.get("api_key", "")).strip():
                 merged["speech_engine"] = "auto"
             merged["version"] = DEFAULT_CONFIG["version"]
-            merged["v20_whisper_small"] = True
+            merged["v21_clango_x"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:

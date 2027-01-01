@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Clango Mobile</title>
+<style>
+  :root {
+    --bg: #0E1012;
+    --card: #171B20;
+    --card2: #1E242B;
+    --ink: #F2F4F5;
+    --sec: #94A0AB;
+    --accent: #10B981;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+    --border: rgba(255, 255, 255, 0.08);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --safe-top: env(safe-area-inset-top, 12px);
+    --safe-bot: env(safe-area-inset-bottom, 12px);
+  }
+  body[data-theme="cloud"] {
+    --bg: #E8ECF3;
+    --card: #F3F6FA;
+    --card2: #DFE5EE;
+    --ink: #161B26;
+    --sec: #525E70;
+    --accent: #059669;
+    --accent-soft: rgba(5, 150, 105, 0.14);
+    --border: rgba(15, 23, 42, 0.09);
+    --shadow: 6px 6px 14px #CDD4DF, -6px -6px 14px #FFFFFF;
+  }
+  body[data-theme="violet"] {
+    --bg: #12101A;
+    --card: #1B1828;
+    --card2: #242034;
+    --accent: #8B5CF6;
+    --accent-soft: rgba(139, 92, 246, 0.18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    height: 100%; overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100%; }
+  .topbar {
+    padding: calc(var(--safe-top) + 10px) 18px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .brand-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); }
+  .brand-by {
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; margin-left: 8px;
+  }
+  .chip {
+    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border);
+  }
+  .main {
+    flex: 1; overflow-y: auto; padding: 14px 16px calc(var(--safe-bot) + 78px);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 16px; box-shadow: var(--shadow);
+  }
+  .hero-title { font-size: 26px; font-weight: 850; margin: 0 0 6px; letter-spacing: -0.6px; }
+  .muted { color: var(--sec); font-size: 13px; line-height: 1.45; }
+  .btn {
+    border: 1px solid var(--border); background: var(--card2); color: var(--ink);
+    border-radius: 14px; padding: 11px 15px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent); color: #FFFFFF; border-color: transparent; }
+  .btn-mic {
+    width: 100%; padding: 18px; border-radius: 18px; font-size: 16px; font-weight: 800;
+    background: var(--accent); color: #FFFFFF; border: none;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-mic.rec { background: #EF4444; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  textarea, input[type="text"], input[type="password"], select {
+    width: 100%; background: var(--card2); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .fl { display: block; font-size: 11.5px; font-weight: 700; color: var(--sec); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 8px 10px calc(var(--safe-bot) + 6px);
+    background: var(--card); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 50;
+  }
+  .tbtn {
+    border: none; background: transparent; color: var(--sec);
+    padding: 8px 4px; border-radius: 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .tbtn.active { background: var(--accent-soft); color: var(--accent); }
+  .pane { display: none; flex-direction: column; gap: 14px; }
+  .pane.active { display: flex; }
+  .word-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+  <header class="topbar">
+    <div class="row">
+      <span class="brand-title">clango</span>
+      <span class="brand-by">by Yajat Bhavsar</span>
+    </div>
+    <span class="chip" id="hdr-status">Clango X Ready</span>
+  </header>
+
+  <main class="main">
+    <!-- HOME -->
+    <section class="pane active" id="pane-home">
+      <div class="card">
+        <div class="hero-title">Tap it. Say it.</div>
+        <div class="muted" style="margin-bottom:14px;">
+          High-resolution voice dictation for <b>iPhone &amp; Android</b> — tuned with <b>5,040 Indian names</b>, pan-India surnames, and your English A–Z dictionary.
+        </div>
+        <button class="btn-mic" id="mic-btn" type="button" onclick="toggleMic()">
+          <span id="mic-dot">🎙</span>
+          <span id="mic-label">Tap to Dictate</span>
+        </button>
+        <div class="muted" id="mic-hint" style="margin-top:8px;text-align:center;">
+          Captures full sentence, then formats, polishes, and fixes Indian names cleanly.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="fl" style="margin:0;">Freeform Dictation Output</span>
+          <div class="row">
+            <button class="btn" style="padding:6px 10px;font-size:12px;" onclick="copyOut()">Copy</button>
+            <button class="btn" style="padding:6px 10px;font-size:12px;" onclick="clearOut()">Clear</button>
+          </div>
+        </div>
+        <textarea id="home-out" placeholder="Your polished sentence will appear here..."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="repolishOut()">Format &amp; Fix Names</button>
+          <button class="btn" style="flex:1;" onclick="sendToNotes()">Save to Notes</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <div style="font-size:14.5px;font-weight:800;">System Freeform Keyboard</div>
+            <div class="muted">Use Clango's clean keyboard + Voice Mic in WhatsApp, Safari, Gmail, Chrome &amp; Notes.</div>
+          </div>
+          <button class="btn btn-primary" onclick="openKeyboardSetup()">Enable ↗</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAD / NOTES -->
+    <section class="pane" id="pane-pad">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="fl" style="margin:0;">Freeform Letters &amp; Notes</span>
+          <select id="pad-mode" style="width:auto;padding:6px 10px;font-size:12px;">
+            <option value="standard">Clean Prose</option>
+            <option value="formal">Formal Letter</option>
+            <option value="informal">Informal Letter</option>
+            <option value="story">Story Mode</option>
+          </select>
+        </div>
+        <textarea id="pad-text" style="min-height:220px;" placeholder="Tap Dictate on Home or type here freely..."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="formatPad()">Format Mode</button>
+          <button class="btn" style="flex:1;" onclick="copyPad()">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORDS / DICTIONARIES -->
+    <section class="pane" id="pane-words">
+      <div class="card">
+        <span class="fl">Custom Vocabulary &amp; Indian Names</span>
+        <div class="muted" style="margin-bottom:10px;">
+          Complete English dictionary A to Z · An Indian names dictionary from A to Z pre-installed.
+        </div>
+        <div class="row">
+          <input type="text" id="word-inp" placeholder="Add a custom name, surname, or jargon..." />
+          <button class="btn btn-primary" onclick="addWord()">Add</button>
+        </div>
+        <div id="words-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- RUN LOG -->
+    <section class="pane" id="pane-log">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <span class="fl" style="margin:0;">Recent Dictations</span>
+          <button class="btn" style="padding:6px 10px;font-size:12px;" onclick="clearLog()">Clear</button>
+        </div>
+        <div id="log-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="pane" id="pane-settings">
+      <div class="card">
+        <span class="fl">Your Name (Biases Speech &amp; Keyboard)</span>
+        <input type="text" id="set-name" placeholder="e.g. Yajat Bhavsar" style="margin-bottom:12px;" />
+
+        <span class="fl">Clango X Speech Model</span>
+        <select id="set-model" style="margin-bottom:12px;">
+          <option value="clango-x2">Clango X2 — High-Accuracy On-Device (Default)</option>
+          <option value="clango-x1">Clango X1 — Fast On-Device</option>
+          <option value="clango-x3">Clango X3 — Optional Cloud Hybrid</option>
+        </select>
+
+        <span class="fl">UI Theme</span>
+        <select id="set-theme" onchange="applyTheme(this.value)" style="margin-bottom:12px;">
+          <option value="dark">Matte Obsidian</option>
+          <option value="cloud">Solid Cloud Neumorphism</option>
+          <option value="violet">Royal Velvet</option>
+        </select>
+
+        <details style="margin-top:6px;">
+          <summary class="muted" style="font-weight:700;cursor:pointer;">Optional: Cloud API Key (Groq · Blank = On-Device) ▾</summary>
+          <input type="password" id="set-key" placeholder="Optional API key (gsk_...)" style="margin-top:8px;" />
+        </details>
+
+        <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="saveSettings()">Save Mobile Settings</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tbtn active" onclick="go('home', this)">Home</button>
+    <button class="tbtn" onclick="go('pad', this)">Notes</button>
+    <button class="tbtn" onclick="go('words', this)">Words</button>
+    <button class="tbtn" onclick="go('log', this)">Log</button>
+    <button class="tbtn" onclick="go('settings', this)">Settings</button>
+  </nav>
+</div>
+
+<script>
+const STATE = {
+  rec: false,
+  user_name: '',
+  model: 'clango-x2',
+  theme: 'dark',
+  api_key: '',
+  words: ['Clango', 'Yajat', 'Bhavsar'],
+  logs: []
+};
+
+function go(name, el) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pane-' + name)?.classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+function applyTheme(t) {
+  STATE.theme = t || 'dark';
+  document.body.setAttribute('data-theme', STATE.theme);
+}
+
+function bridgeCall(action, payload) {
+  const msg = JSON.stringify({ action, payload: payload || {} });
+  if (window.ClangoAndroid && typeof window.ClangoAndroid.postMessage === 'function') {
+    window.ClangoAndroid.postMessage(msg);
+    return true;
+  }
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ClangoIOS) {
+    window.webkit.messageHandlers.ClangoIOS.postMessage({ action, payload: payload || {} });
+    return true;
+  }
+  return false;
+}
+
+window.onNativeDictation = function(data) {
+  STATE.rec = false;
+  updateMicUI();
+  const text = (data && (data.polished || data.text)) || '';
+  if (data && data.error) {
+    document.getElementById('hdr-status').textContent = data.error;
+    return;
+  }
+  if (text) {
+    const box = document.getElementById('home-out');
+    box.value = (box.value ? box.value.trim() + ' ' : '') + text;
+    STATE.logs.unshift({ ts: new Date().toLocaleTimeString(), engine: data.engine || 'Clango X2', text });
+    renderLogs();
+    persistWeb();
+  }
+  document.getElementById('hdr-status').textContent = 'Clango X Ready';
+};
+
+window.onNativeConfig = function(cfg) {
+  if (!cfg) return;
+  if (cfg.user_name !== undefined) STATE.user_name = cfg.user_name;
+  if (cfg.model) STATE.model = cfg.model;
+  if (cfg.theme) applyTheme(cfg.theme);
+  if (cfg.api_key !== undefined) STATE.api_key = cfg.api_key;
+  if (Array.isArray(cfg.words)) STATE.words = cfg.words;
+  syncInputs();
+};
+
+function updateMicUI() {
+  const b = document.getElementById('mic-btn');
+  const l = document.getElementById('mic-label');
+  b.classList.toggle('rec', STATE.rec);
+  l.textContent = STATE.rec ? 'Listening... Tap to Finish' : 'Tap to Dictate';
+  document.getElementById('hdr-status').textContent = STATE.rec ? 'Listening...' : 'Clango X Ready';
+}
+
+function toggleMic() {
+  STATE.rec = !STATE.rec;
+  updateMicUI();
+  const ok = bridgeCall(STATE.rec ? 'start_dictation' : 'stop_dictation', {
+    user_name: STATE.user_name, model: STATE.model, api_key: STATE.api_key, words: STATE.words
+  });
+  if (!ok) {
+    STATE.rec = false;
+    updateMicUI();
+    document.getElementById('hdr-status').textContent = 'Run inside Android/iOS App';
+  }
+}
+
+function repolishOut() {
+  const box = document.getElementById('home-out');
+  if (!box.value.trim()) return;
+  bridgeCall('polish_text', { text: box.value, user_name: STATE.user_name, words: STATE.words });
+}
+
+function copyOut() {
+  const v = document.getElementById('home-out').value;
+  if (!v) return;
+  if (!bridgeCall('copy_text', { text: v }) && navigator.clipboard) navigator.clipboard.writeText(v);
+  document.getElementById('hdr-status').textContent = 'Copied ✓';
+}
+function clearOut() { document.getElementById('home-out').value = ''; }
+function sendToNotes() {
+  const v = document.getElementById('home-out').value.trim();
+  if (!v) return;
+  const pad = document.getElementById('pad-text');
+  pad.value = (pad.value ? pad.value.trim() + '\n\n' : '') + v;
+  go('pad', document.querySelectorAll('.tbtn')[1]);
+}
+function formatPad() {
+  const t = document.getElementById('pad-text').value;
+  const mode = document.getElementById('pad-mode').value;
+  bridgeCall('format_pad', { text: t, mode, user_name: STATE.user_name });
+}
+function copyPad() {
+  const v = document.getElementById('pad-text').value;
+  if (v && !bridgeCall('copy_text', { text: v }) && navigator.clipboard) navigator.clipboard.writeText(v);
+}
+function openKeyboardSetup() { bridgeCall('open_keyboard_settings', {}); }
+
+function addWord() {
+  const inp = document.getElementById('word-inp');
+  const w = inp.value.trim();
+  if (!w) return;
+  if (!STATE.words.includes(w)) STATE.words.unshift(w);
+  inp.value = '';
+  renderWords();
+  saveSettings(true);
+}
+function delWord(idx) {
+  STATE.words.splice(idx, 1);
+  renderWords();
+  saveSettings(true);
+}
+function renderWords() {
+  const el = document.getElementById('words-list');
+  el.innerHTML = STATE.words.map((w, i) =>
+    `<div class="word-item"><span><b>${esc(w)}</b></span><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="delWord(${i})">Remove</button></div>`
+  ).join('');
+}
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  if (!STATE.logs.length) { el.innerHTML = '<div class="muted">No dictations logged yet.</div>'; return; }
+  el.innerHTML = STATE.logs.slice(0, 40).map(l =>
+    `<div class="word-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      <div class="row-between" style="width:100%;"><span class="chip">${esc(l.engine)}</span><span class="muted">${esc(l.ts)}</span></div>
+      <div style="font-size:13.5px;">${esc(l.text)}</div>
+    </div>`
+  ).join('');
+}
+function clearLog() { STATE.logs = []; renderLogs(); persistWeb(); }
+function saveSettings(silent) {
+  STATE.user_name = document.getElementById('set-name').value.trim();
+  STATE.model = document.getElementById('set-model').value;
+  STATE.theme = document.getElementById('set-theme').value;
+  STATE.api_key = document.getElementById('set-key').value.trim();
+  applyTheme(STATE.theme);
+  persistWeb();
+  bridgeCall('save_settings', {
+    user_name: STATE.user_name, model: STATE.model, theme: STATE.theme, api_key: STATE.api_key, words: STATE.words
+  });
+  if (!silent) document.getElementById('hdr-status').textContent = 'Settings Saved ✓';
+}
+function syncInputs() {
+  document.getElementById('set-name').value = STATE.user_name || '';
+  document.getElementById('set-model').value = STATE.model || 'clango-x2';
+  document.getElementById('set-theme').value = STATE.theme || 'dark';
+  document.getElementById('set-key').value = STATE.api_key || '';
+  renderWords();
+  renderLogs();
+}
+function persistWeb() {
+  try { localStorage.setItem('clango_mobile_v1', JSON.stringify(STATE)); } catch (e) {}
+}
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+(function init() {
+  try {
+    const raw = localStorage.getItem('clango_mobile_v1');
+    if (raw) Object.assign(STATE, JSON.parse(raw));
+  } catch (e) {}
+  applyTheme(STATE.theme);
+  syncInputs();
+  bridgeCall('ready', {});
+})();
+</script>
+</body>
+</html>

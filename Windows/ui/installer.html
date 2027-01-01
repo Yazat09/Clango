@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Setup - Clango v2.0.0</title>
+<title>Setup - Clango v2.1.0</title>
 <style>
   :root {
     --side-bg: #081214;
@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">v2.0.0 Installer</div>
+        <div class="side-ver">v2.1.0 Installer</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -260,12 +260,12 @@ function render() {
   if (step === 0) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Welcome to the Clango v2.0.0 Setup Wizard</h1>
+        <h1>Welcome to the Clango v2.1.0 Setup Wizard</h1>
         <p>This wizard will install Clango Voice Dictation on your computer.</p>
       </div>
       <div class="box">
         <p style="font-size:12.5px;color:var(--sec);line-height:1.55;">
-          Clango is a standalone Windows desktop voice dictation app by <b>Yajat Bhavsar</b> — powered by <b>Clango Intelligence 1, 2 &amp; 3</b> (bundled offline English, regional Hindi/Marathi/Urdu pack, and hybrid Cloud Whisper + AI polish), Spatial Glass UI with a Custom Theme Color Maker, scrambled-word reconstruction, structured formatting, flowcharts/tables/pie charts, a complete English dictionary A to Z, and an Indian names dictionary from A to Z.
+          Clango is a standalone Windows desktop voice dictation app by <b>Yajat Bhavsar</b> — powered by <b>Clango X1, X2 &amp; X3</b> (offline English &amp; multilingual speech models + optional Groq cloud hybrid), Spatial Glass UI with a Custom Theme Color Maker, scrambled-word reconstruction, structured formatting, flowcharts/tables/pie charts, a complete English dictionary A to Z, and an Indian names dictionary from A to Z.
         </p>
       </div>
       <div class="box">
@@ -298,24 +298,24 @@ function render() {
   } else if (step === 2) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Clango Intelligence (Whisper Offline)</h1>
-        <p>OpenAI Whisper Small offline (~181 MB) is pre-installed inside Setup with real prompt biasing for your name &amp; vocabulary — zero API key required.</p>
+        <h1>Clango X Speech Engine (Offline)</h1>
+        <p><b>Clango X2</b> (~181 MB) is pre-installed inside Setup with native biasing for your name &amp; Indian surnames — zero API key required.</p>
       </div>
       <div class="box" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10);">
         <div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:4px;">✓ Ready 100% Offline Immediately After Install</div>
         <div style="font-size:12px;color:var(--sec);line-height:1.55;">
-          Includes <b>Clango Intelligence 2 (Whisper Small Offline)</b> + English dictionary A to Z + Indian names dictionary A to Z + process-first formatting. Press <b>Enter</b> or <b>Next &gt;</b>!
+          Includes <b>Clango X2 (Pro Offline)</b> + English dictionary A to Z + Indian names dictionary A to Z + process-first formatting. Press <b>Enter</b> or <b>Next &gt;</b>!
         </div>
       </div>
       <details class="box" style="cursor:pointer;">
-        <summary style="font-size:12.5px;font-weight:700;color:var(--sec);">Optional: Add a Groq API Key (Cloud Hybrid · Intelligence 3) ▾</summary>
+        <summary style="font-size:12.5px;font-weight:700;color:var(--sec);">Optional: Add a Groq API Key (Clango X3 Cloud Hybrid) ▾</summary>
         <div style="margin-top:10px;">
           <div class="row-between" style="margin-bottom:6px;">
-            <label class="fl" style="margin:0;">Optional Groq API Key (blank = 100% Offline Whisper Small)</label>
+            <label class="fl" style="margin:0;">Optional Groq API Key (blank = 100% Offline Clango X2)</label>
             <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Free Groq Key ↗</button>
           </div>
           <div class="row">
-            <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Optional — leave blank for Offline Whisper Small" autocomplete="off" spellcheck="false" />
+            <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Optional — leave blank for Offline Clango X2" autocomplete="off" spellcheck="false" />
             <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
             <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
             <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
@@ -326,10 +326,10 @@ function render() {
             <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
           </div>
           <div style="margin-top:10px;">
-            <label class="fl">Optional Cloud Model (Clango Intelligence 3)</label>
+            <label class="fl">Optional Cloud Model (Clango X3)</label>
             <select id="inp-wmodel">
-              <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents — Recommended)</option>
-              <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fast + High Accuracy)</option>
+              <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>Clango X3 Cloud Max (Recommended for Indian Names)</option>
+              <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>Clango X3 Cloud Fast</option>
             </select>
           </div>
         </div>
@@ -362,14 +362,14 @@ function render() {
       <div class="box">
         <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
         <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
-        <div class="log-box" id="inst-log">Starting Clango v2.0.0 installation...\n</div>
+        <div class="log-box" id="inst-log">Starting Clango v2.1.0 installation...\n</div>
       </div>`;
   } else {
     const ok = installResult?.ok;
     c.innerHTML = `
       <div class="page-head">
         <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
-        <p>${ok ? 'Setup has finished installing Clango v2.0.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+        <p>${ok ? 'Setup has finished installing Clango v2.1.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
       </div>
       ${ok ? `
       <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
@@ -379,7 +379,7 @@ function render() {
         <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
         <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
       </div>
-      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v2.0.0 now</b></label>` :
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v2.1.0 now</b></label>` :
       `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
   }
 }

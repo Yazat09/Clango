@@ -1,10 +1,10 @@
-"""Clango Intelligence — offline CPU speech recognition powered by Whisper GGUF.
+"""Clango X — offline neural speech recognition engine (no API key required).
 
 Versions:
-- Clango Intelligence 1: Offline Whisper Base English (~57 MiB, fast <1s, optional download).
-- Clango Intelligence 2: Offline Whisper Small English (~181 MiB, bundled pre-installed default)
-  with native neural `initial_prompt` hotword biasing for user names, Indian names, and Words.
-- Clango Intelligence 2M: Offline Whisper Small Multilingual (~181 MiB, optional download for hi/mr/ur).
+- Clango X1: Fast Offline English (~57 MiB, optional download, <1s).
+- Clango X2: High-Accuracy Offline English (~181 MiB, bundled pre-installed default)
+  with native neural hotword biasing for user names, Indian surnames/names, and Words.
+- Clango X2M: Offline Multilingual (~181 MiB, optional download for Hindi / Marathi / Urdu).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ if sys.platform == "win32" and hasattr(os, "add_dll_directory"):
 _PACK_DEFS: dict[str, dict[str, Any]] = {
     "base": {
         "file": "clango-whisper-base-en.bin",
-        "label": "Clango Intelligence 1 (Whisper Base · Fast)",
+        "label": "Clango X1 (Offline Fast English)",
         "lang": "en",
         "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin",
         "size": 59721011,
@@ -52,7 +52,7 @@ _PACK_DEFS: dict[str, dict[str, Any]] = {
     },
     "en": {
         "file": "clango-whisper-small-en.bin",
-        "label": "Clango Intelligence 2 (Whisper Small · Bundled)",
+        "label": "Clango X2 (Offline Pro English · Bundled)",
         "lang": "en",
         "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin",
         "size": 190098681,
@@ -60,7 +60,7 @@ _PACK_DEFS: dict[str, dict[str, Any]] = {
     },
     "hi": {
         "file": "clango-whisper-small-multi.bin",
-        "label": "Clango Intelligence 2M (Multilingual · hi/mr/ur)",
+        "label": "Clango X2M (Multilingual · hi/mr/ur)",
         "lang": "",
         "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
         "size": 190085487,
@@ -270,6 +270,8 @@ class ClangoSpeechAgent:
         threads = max(2, min(8, (os.cpu_count() or 4)))
         model = ModelCls(
             str(model_path),
+            params_sampling_strategy=1,
+            beam_search={"beam_size": 3, "patience": 1.0},
             n_threads=threads,
             print_progress=False,
             print_realtime=False,
@@ -322,9 +324,10 @@ class ClangoSpeechAgent:
         if rms < 0.0025 or peak < 0.008:
             return ""
 
-        prompt_clean = (prompt_hint or "").strip()[:380]
+        prompt_clean = (prompt_hint or "").strip()[:520]
         low_lang = (language or "en").strip().lower().split("-")[0]
         decode_kw: dict[str, Any] = {
+            "n_threads": max(2, min(8, (os.cpu_count() or 4))),
             "initial_prompt": prompt_clean or None,
             "carry_initial_prompt": bool(prompt_clean),
             "no_context": not bool(prompt_clean),

@@ -100,7 +100,7 @@ def _register_uninstaller(install_dir: Path, dest_uninst: Path, icon_path: str) 
 
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_REG_KEY) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "Clango")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "2.0.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "2.1.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "Yajat Bhavsar")
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, f"{icon_path},0")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
@@ -214,7 +214,7 @@ class InstallerAPI:
             else:
                 icon_target = str(dest_exe)
 
-            # Write v2.0.0 config: Bundled Whisper Small Offline (Clango Intelligence 2) default; Groq strictly optional
+            # Write v2.1.0 config: Bundled Clango X2 Offline default; Groq strictly optional
             user_name = str(data.get("user_name", "")).strip()
             api_key = str(data.get("api_key", "")).strip()
             self._store.set("user_name", user_name)
@@ -227,7 +227,7 @@ class InstallerAPI:
             self._store.set("cleanup_engine", "llm")
             self._store.set("live_typing_while_holding", False)
             self._store.set("process_settle_ms", 1100)
-            self._store.set("v20_whisper_small", True)
+            self._store.set("v21_clango_x", True)
             self._store.set("transcription_model", str(data.get("transcription_model", "whisper-large-v3")))
             self._store.set("cleanup_model", "llama-3.1-8b-instant")
             self._store.set("setup_completed", True)
@@ -333,7 +333,7 @@ def main() -> None:
         html_path = Path(__file__).resolve().parent / "ui" / "installer.html"
 
     win = webview.create_window(
-        "Setup - Clango v2.0.0",
+        "Setup - Clango v2.1.0",
         url=html_path.as_uri(),
         js_api=api,
         width=740,

@@ -184,7 +184,7 @@ class ClangoBridge:
                 },
             )
         )
-        # Pre-warm bundled Whisper Small offline engine (Clango Intelligence 2) asynchronously
+        # Pre-warm bundled Clango X2 offline speech engine asynchronously
         try:
             from local_speech import get_speech_agent
 
@@ -531,10 +531,14 @@ class ClangoBridge:
                 hint_terms = ["Clango"]
                 if user_name:
                     hint_terms.append(user_name)
-                for term in vocab[:45]:
+                for term in vocab[:35]:
                     if term and term not in hint_terms:
                         hint_terms.append(term)
-                prompt_ctx = f"Speaker: {user_name}. Dictionary: " + ", ".join(hint_terms) if user_name else ", ".join(hint_terms)
+                ind_seed = self._dict.indian_prompt_seed()
+                if user_name:
+                    prompt_ctx = f"Speaker: {user_name}. Terms: {', '.join(hint_terms)}. Indian names: {ind_seed}."
+                else:
+                    prompt_ctx = f"Terms: {', '.join(hint_terms)}. Indian names: {ind_seed}."
                 vocab_for_ai = ([user_name] + vocab) if user_name else vocab
                 # Step 1: Full-utterance transcription (tracks exact Cloud vs Offline engine — never silent)
                 raw, engine_used, fallback_reason = transcribe_audio_with_meta(
@@ -958,9 +962,9 @@ class ClangoBridge:
                 )
                 self._emit(
                     "speech_pack_progress",
-                    {"progress": 1.0, "message": "Clango Intelligence is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang, model_tier=target_tier)},
+                    {"progress": 1.0, "message": "Clango X model is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang, model_tier=target_tier)},
                 )
-                self._emit("toast", {"msg": "Clango Intelligence ready offline"})
+                self._emit("toast", {"msg": "Clango X model ready offline"})
             except Exception as exc:
                 self._emit(
                     "speech_pack_progress",

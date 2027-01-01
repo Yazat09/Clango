@@ -271,11 +271,11 @@ def transcribe_audio_with_meta(
                 auto_download=True,
             )
             if str(language).lower().startswith(("hi", "mr", "ur")):
-                tier = "Clango Intelligence 2M"
+                tier = "Clango X2M"
             elif offline_tier in ("1", "base", "fast"):
-                tier = "Clango Intelligence 1 · Whisper Base"
+                tier = "Clango X1"
             else:
-                tier = "Clango Intelligence 2 · Whisper Small"
+                tier = "Clango X2"
             label = f"{tier} (Offline Fallback)" if reason else f"{tier} (Offline)"
             return txt, label, reason
         except SpeechAgentError as exc:
@@ -286,7 +286,7 @@ def transcribe_audio_with_meta(
     if provider in ("groq", "openai") and not api_key:
         if speech_engine == "auto":
             return _run_local_agent("")
-        raise ProviderError("No API key configured. Use Clango Intelligence 2 (Offline) or add an optional Groq API key in Settings -> Providers.")
+        raise ProviderError("No API key configured. Use Clango X2 (Offline) or add an optional Groq API key in Settings -> Providers.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
     # because Whisper can echo them into short recordings!

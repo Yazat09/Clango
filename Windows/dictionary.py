@@ -39,7 +39,30 @@ _COMMON_ENGLISH_LOWER = frozenset({
     "real", "rich", "rock", "ruby", "sage", "said", "sand", "silk", "snow", "song", "soul",
     "swan", "tall", "team", "time", "tone", "true", "veer", "vest", "view", "warm", "wave",
     "west", "wild", "will", "wind", "wise", "wish", "wood", "word", "work", "zero", "zone",
+    # Everyday words that happen to overlap short/ambiguous entries — never force-capitalize mid-sentence
+    "miss", "dash", "park", "faith", "may", "june", "april", "august", "john", "paul", "peter",
+    "sam", "tom", "ben", "dan", "max", "leo", "lily", "daisy", "iris", "pearl", "amber", "dawn",
+    "john", "pal", "ram", "man", "son", "pat", "sen", "dev", "om",
 })
+
+# High-frequency grammar/stop words never split-merged into surnames
+_SPLIT_STOP_WORDS = frozenset({
+    "the", "a", "an", "in", "on", "at", "to", "for", "of", "by", "with", "from", "is", "are",
+    "was", "were", "am", "be", "been", "my", "your", "our", "his", "her", "their", "it", "its",
+    "this", "that", "these", "those", "and", "or", "but", "not", "no", "yes", "he", "she", "we",
+    "they", "you", "i", "me", "him", "us", "them", "do", "did", "does", "have", "has", "had",
+    "will", "would", "can", "could", "should", "may", "might", "very", "just", "also", "all",
+})
+
+# Top pan-India surnames + given names included in speech decoder context after user_name & Words
+_INDIAN_PROMPT_SEED = (
+    "Bhavsar, Sharma, Verma, Patel, Singh, Kumar, Gupta, Joshi, Mehta, Shah, Kulkarni, "
+    "Deshmukh, Deshpande, Nair, Iyer, Iyengar, Reddy, Rao, Agarwal, Jain, Chatterjee, "
+    "Mukherjee, Banerjee, Kapoor, Malhotra, Choudhary, Yadav, Tiwari, Mishra, Pandey, "
+    "Dubey, Saxena, Trivedi, Bhatt, Chauhan, Rajput, Rathore, Solanki, Jadeja, Parmar, "
+    "Gohil, Aarav, Vihaan, Aditya, Arjun, Priya, Ananya, Rohan, Vikram, Siddharth, "
+    "Kavya, Shreya, Ishaan, Kabir, Diya, Aditi, Pooja"
+)
 
 INDIAN_NAME_FILES = [
     ("names_first_male.txt", "Male First Name"),
@@ -133,10 +156,26 @@ _HINDI_CANONICAL_WORDS: dict[str, str] = {
     "bavsar": "Bhavsar",
     "bhasvar": "Bhavsar",
     "bhavsr": "Bhavsar",
+    "bawsaer": "Bhavsar",
+    "boaser": "Bhavsar",
     "yashat": "Yajat",
     "yajath": "Yajat",
     "yajat": "Yajat",
     "yazat": "Yazat",
+    "koolkarni": "Kulkarni",
+    "culkarni": "Kulkarni",
+    "dashmukh": "Deshmukh",
+    "dishmukh": "Deshmukh",
+    "deshmook": "Deshmukh",
+    "deshpandey": "Deshpande",
+    "chaudhari": "Choudhary",
+    "choudhari": "Choudhary",
+    "chaterjee": "Chatterjee",
+    "mukerji": "Mukherjee",
+    "banerji": "Banerjee",
+    "subramanyan": "Subramanian",
+    "shrivastav": "Srivastava",
+    "shrivastava": "Srivastava",
     "pria": "Priya",
     "preeya": "Priya",
     "rohn": "Rohan",
@@ -275,6 +314,8 @@ class EnglishDictionary:
         self._indian_names = names_map
         self._indian_categories = cats_map
         self._indian_counts = counts
+        # Expanded Indian name fuzzy & phonetic index (do NOT let 370k archaic English words block real surnames!)
+        self._indian_names_full = names_map  # includes all 5,040 Indian first + last names
         phon: dict[str, str] = {}
         fuzzy_buckets: dict[int, list[tuple[str, str, str]]] = {}
         seen_fkeys: set[str] = set()
@@ -464,6 +505,46 @@ class EnglishDictionary:
                 best_disp = p_disp
         return best_disp if best_score >= cutoff else None
 
+    @staticmethod
+    def indian_prompt_seed() -> str:
+        """Return compact pan-India name & surname bias string for the speech decoder."""
+        return _INDIAN_PROMPT_SEED
+
+    def _merge_split_indian_names(self, text: str, user_name: str = "") -> str:
+        """Rejoin two-token ASR splits of Indian names/surnames (e.g., 'desh mukh' -> 'Deshmukh', 'bow sir' -> 'Bhavsar')."""
+        tokens = re.split(r"(\s+)", text)
+        if len(tokens) < 3:
+            return text
+        user_lows = {p.lower(): p for p in re.findall(r"[A-Za-z]{4,}", user_name or "")}
+        out: list[str] = []
+        i = 0
+        while i < len(tokens):
+            if i + 2 < len(tokens) and tokens[i].isalpha() and tokens[i + 1].isspace() and tokens[i + 2].isalpha():
+                w1, w2 = tokens[i], tokens[i + 2]
+                w1l, w2l = w1.lower(), w2.lower()
+                if w1l not in _SPLIT_STOP_WORDS and w2l not in _SPLIT_STOP_WORDS:
+                    joined = w1l + w2l
+                    if len(joined) >= 6:
+                        # 1) Exact match in user_name or 5,040 Indian names
+                        if joined in user_lows:
+                            disp = user_lows[joined]
+                            out.append(disp if any(c.isupper() for c in disp) else disp.title())
+                            i += 3
+                            continue
+                        if joined in self._indian_names and joined not in _COMMON_ENGLISH_LOWER:
+                            out.append(self._indian_names[joined])
+                            i += 3
+                            continue
+                        # 2) Phonetic key match across longer Indian surnames (e.g., 'dash mook'->Deshmukh, 'cool carney'->Kulkarni)
+                        if len(joined) >= 7:
+                            jpk = _phonetic_key_indian(joined)
+                            if jpk and jpk in self._indian_phonetic and jpk[0] == joined[0]:
+                                out.append(self._indian_phonetic[jpk])
+                                i += 3
+                                continue
+            out.append(tokens[i])
+            i += 1
+        return "".join(out)
     def _fuzzy_match_indian_list(self, tok_low: str) -> str | None:
         """Safely match an unknown non-English token (>= 4 chars) against all 5,040 Indian names."""
         if len(tok_low) < 4 or not tok_low.isalpha():
@@ -489,7 +570,7 @@ class EnglishDictionary:
                 if ratio > best_score:
                     best_score = ratio
                     best_disp = cand_disp
-        return best_disp if best_score >= 0.82 else None
+        return best_disp if best_score >= 0.80 else None
 
     def apply_custom_casing(
         self,
@@ -516,7 +597,10 @@ class EnglishDictionary:
                     priority_entries.append((pl, _indian_fuzzy_key(pl), disp))
                     custom_map.setdefault(pl, disp)
 
-        # Context-aware multi-word Hindi / Indian English fixes first
+        # Merge split Indian surnames/first names first (e.g., "desh mukh" -> "Deshmukh")
+        text = self._merge_split_indian_names(text, user_name=user_name)
+
+        # Context-aware multi-word Hindi / Indian English fixes
         for pat, repl in _HINDI_MULTI_FIXES:
             text = re.sub(pat, repl, text, flags=re.IGNORECASE)
 
@@ -537,9 +621,8 @@ class EnglishDictionary:
 
             text = _intro_re.sub(_intro_repl, text)
 
-            # Paired-name recovery when user_name has 2+ words (e.g. "yezey Bhavsar" / "Yajat Bowser")
+            # Paired-name recovery when user_name has 2+ words (e.g. "yezey Bhavsar" / "hello Yajat Bowser")
             name_parts = [p for p in re.findall(r"[A-Za-z]{3,}", user_name or "")]
-            _pair_re = re.compile(r"\b([A-Za-z]{4,})\s+([A-Za-z]{4,})\b")
 
             def _apply_pair(txt: str) -> str:
                 if len(name_parts) < 2:
@@ -548,19 +631,24 @@ class EnglishDictionary:
                 ln_disp = name_parts[-1] if any(c.isupper() for c in name_parts[-1]) else name_parts[-1].title()
                 fn_fk, ln_fk = _indian_fuzzy_key(fn_disp), _indian_fuzzy_key(ln_disp)
 
-                def _pair_repl(m: re.Match[str]) -> str:
-                    w1, w2 = m.group(1), m.group(2)
-                    w1l, w2l = w1.lower(), w2.lower()
-                    # Case A: "<misheard-first> <Surname>" (like "yezey Bhavsar" or "jesus Bhavsar")
-                    if w2l == ln_disp.lower() and w1l != fn_disp.lower() and w1l not in _COMMON_ENGLISH_LOWER:
+                # Case A: "<misheard-first> <Surname>" anywhere (avoids non-overlapping regex skip)
+                def _repl_a(m: re.Match[str]) -> str:
+                    w1 = m.group(1)
+                    w1l = w1.lower()
+                    if w1l != fn_disp.lower() and w1l not in _COMMON_ENGLISH_LOWER:
                         w1fk = _indian_fuzzy_key(w1l)
                         if (
                             difflib.SequenceMatcher(None, w1fk, fn_fk).ratio() >= 0.44
                             or {w1fk[:1], fn_fk[:1]} <= {"j", "i", "y", "e"}
                         ):
                             return f"{fn_disp} {ln_disp}"
-                    # Case B: "<First> <misheard-surname>" (like "Yajat Bowser" or "Yajat Boaser")
-                    if w1l == fn_disp.lower() and w2l != ln_disp.lower() and w2l not in _COMMON_ENGLISH_LOWER:
+                    return m.group(0)
+
+                # Case B: "<First> <misheard-surname>" anywhere
+                def _repl_b(m: re.Match[str]) -> str:
+                    w2 = m.group(2)
+                    w2l = w2.lower()
+                    if w2l != ln_disp.lower() and w2l not in _COMMON_ENGLISH_LOWER:
                         w2fk = _indian_fuzzy_key(w2l)
                         if (
                             difflib.SequenceMatcher(None, _consonant_skeleton(w2l), _consonant_skeleton(ln_disp)).ratio() >= 0.66
@@ -569,7 +657,9 @@ class EnglishDictionary:
                             return f"{fn_disp} {ln_disp}"
                     return m.group(0)
 
-                return _pair_re.sub(_pair_repl, txt)
+                txt = re.sub(rf"\b([A-Za-z]{{4,}})\s+({re.escape(ln_disp)})\b", _repl_a, txt, flags=re.IGNORECASE)
+                txt = re.sub(rf"\b({re.escape(fn_disp)})\s+([A-Za-z]{{4,}})\b", _repl_b, txt, flags=re.IGNORECASE)
+                return txt
 
             text = _apply_pair(text)
         else:
@@ -583,20 +673,21 @@ class EnglishDictionary:
             # Curated Hindi / Indian English & city/name corrections (skip bare 'lack' unless multi-rule hit)
             if low in _HINDI_CANONICAL_WORDS and low != "lack":
                 return _HINDI_CANONICAL_WORDS[low]
-            # Exact Indian name match (only when NOT a standard English word)
+            # Exact Indian name / surname match (never let 370k Scrabble words block real Indian surnames
+            # like Patel, Kulkarni, Joshi, Shah, Reddy, Nair, Agarwal, Singh, Rohan — guard only true common English words!)
             if (
                 low in self._indian_names
-                and low not in self._english_only
                 and low not in _COMMON_ENGLISH_LOWER
                 and len(low) >= 3
             ):
                 return self._indian_names[low]
-            # Only run phonetic / fuzzy name recovery on NON-ENGLISH unknown tokens (>= 4 chars)
+            # Context check for short ambiguous names ("Mr. Sen", "Mrs. Das", "Dr. Rao")
+            # Only run phonetic / fuzzy name recovery on NON-COMMON tokens (>= 4 chars)
             if (
                 len(low) >= 4
                 and tok.isalpha()
-                and low not in self._english_only
                 and low not in _COMMON_ENGLISH_LOWER
+                and low not in self._english_only
             ):
                 # 1) Prioritize the user's own configured name + custom Words tab
                 if priority_entries:
