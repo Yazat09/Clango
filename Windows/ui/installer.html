@@ -298,42 +298,34 @@ function render() {
   } else if (step === 2) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Clango Intelligence Model</h1>
-        <p>Offline-first by default — no API key required. Cloud AI is strictly optional.</p>
+        <h1>Groq API Key (Recommended for High Accuracy)</h1>
+        <p>Use your free Groq key for accurate Indian names, accents, grammar &amp; punctuation. Nothing is pre-filled.</p>
       </div>
-      <div class="box" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10);">
-        <div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:4px;">✓ Built-in Clango Intelligence Model (Default)</div>
-        <div style="font-size:12px;color:var(--sec);line-height:1.5;">
-          Private on-device speech recognition, scrambled-word reconstruction, punctuation, grammar fixes, and structured lists. <b>Zero API key · Zero 429 rate limits · Works offline.</b>
+      <div class="box">
+        <div class="row-between" style="margin-bottom:6px;">
+          <label class="fl" style="margin:0;">Groq API Key (free tier, blank by default)</label>
+          <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Free Groq Key ↗</button>
         </div>
-      </div>
-      <details class="box" style="cursor:pointer;">
-        <summary style="font-size:12.5px;font-weight:700;color:var(--sec);">Optional: Add a Cloud AI Key (Groq) ▾</summary>
+        <div class="row">
+          <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Paste your gsk_... key here" autocomplete="off" spellcheck="false" />
+          <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
+          <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
+          <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
+          <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
+          <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
+        </div>
         <div style="margin-top:10px;">
-          <div class="row-between" style="margin-bottom:6px;">
-            <label class="fl" style="margin:0;">Optional Groq API Key (blank by default)</label>
-            <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Groq API Key ↗</button>
-          </div>
-          <div class="row">
-            <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Optional — leave blank for 100% offline mode" autocomplete="off" spellcheck="false" />
-            <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
-            <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
-            <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
-            <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
-            <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
-          </div>
-          <div style="margin-top:10px;">
-            <label class="fl">Optional Cloud Speech Model</label>
-            <select id="inp-wmodel">
-              <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fastest + Accurate)</option>
-              <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Highest Accuracy)</option>
-            </select>
-          </div>
+          <label class="fl">Speech Recognition Model</label>
+          <select id="inp-wmodel">
+            <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fast + High Accuracy)</option>
+            <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Best for Indian Names &amp; Accents)</option>
+          </select>
         </div>
-      </details>`;
+      </div>
+      <p style="font-size:11px;color:var(--muted);">No hardcoded keys — you can also update this anytime in Settings → Providers.</p>`;
   } else if (step === 3) {
     c.innerHTML = `
       <div class="page-head">

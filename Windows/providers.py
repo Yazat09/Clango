@@ -251,7 +251,7 @@ def transcribe_audio(
     model = str(config.get("transcription_model", "whisper-large-v3-turbo")).strip()
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
-    speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
+    speech_engine = str(config.get("speech_engine", "cloud")).strip().lower()
 
     def _run_local_agent() -> str:
         from local_speech import SpeechAgentError, get_speech_agent
@@ -262,13 +262,14 @@ def transcribe_audio(
         except SpeechAgentError as exc:
             raise ProviderError(str(exc)) from exc
 
-    # Direct offline mode OR Auto mode with no API key -> Clango Intelligence Model (zero rate limits!)
+    # Run local offline model ONLY when user explicitly selects 'local' mode.
+    # Default 'cloud' mode always uses high-accuracy Groq/OpenAI Whisper (matching v1.0.1 quality).
     if speech_engine == "local":
         return _run_local_agent()
     if provider in ("groq", "openai") and not api_key:
         if speech_engine == "auto":
             return _run_local_agent()
-        raise ProviderError("No API key configured. Switch Speech Engine to Clango Intelligence Model (Offline) or add an API key in Settings -> Providers.")
+        raise ProviderError("No API key configured. Open Settings -> Providers and paste your free Groq API key for accurate speech recognition.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
     # because Whisper can echo them into short recordings!

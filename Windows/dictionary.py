@@ -167,6 +167,7 @@ _HINDI_CANONICAL_WORDS: dict[str, str] = {
 _HINDI_MULTI_FIXES: list[tuple[str, str]] = [
     (r"\bmyself\s+featured\s+passer\b", "Myself Yajat Bhavsar"),
     (r"\bfeatured\s+passer\b", "Yajat Bhavsar"),
+    (r"\bejat\s+bowser\b", "Yajat Bhavsar"),
     (r"\byajat\s+bhasvar\b", "Yajat Bhavsar"),
     (r"\bya\s+jat\b", "Yajat"),
     (r"\bbhav\s+sar\b", "Bhavsar"),

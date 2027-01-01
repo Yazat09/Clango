@@ -1266,8 +1266,8 @@
     <!-- HOME -->
     <section class="page active" id="page-home">
       <div class="banner" id="api-banner" style="display:none;">
-        <span><b>Clango Intelligence Model (Offline) active.</b> Add an optional Groq/OpenAI key anytime in Settings.</span>
-        <button class="btn btn-primary btn-sm" onclick="openWizard()">Setup Options</button>
+        <span><b>Add your free Groq API key</b> for accurate Indian names, accents, grammar &amp; punctuation (matching v1.0.1).</span>
+        <button class="btn btn-primary btn-sm" onclick="showTab('settings', 'providers')">Add Groq Key</button>
       </div>
 
       <div class="glass glass-emerald">
@@ -1574,99 +1574,93 @@
 
       <!-- PROVIDERS (Offline-first Clango Intelligence Model + Optional Cloud AI Key) -->
       <div class="settings-pane" id="spane-providers" style="display:none;">
-        <div class="glass glass-emerald mb-2">
-          <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+        <div class="glass mb-2">
+          <div class="section-label">High-Accuracy Cloud Speech &amp; Grammar (Recommended — Matches v1.0.1)</div>
+          <div class="grid-2">
             <div>
-              <div class="section-label" style="margin-bottom:4px;">Clango Intelligence Model (Built-in · Default)</div>
-              <div style="font-size:12.5px;color:var(--text-sec);">Private on-device speech + scramble reconstruction + punctuation + structured formatting. <b>Zero API key, zero 429 rate limits, 100% offline.</b></div>
+              <label class="field-label">Provider Preset</label>
+              <select id="cfg-provider" onchange="applyProviderPreset('cfg')">
+                <option value="groq">Groq (Recommended — Best Free Accuracy)</option>
+                <option value="openai">OpenAI (Whisper + GPT-4o-mini)</option>
+                <option value="custom">Custom OpenAI-Compatible URL</option>
+              </select>
             </div>
-            <span class="chip chip-emerald" id="sa-status-badge">Checking...</span>
+            <div>
+              <label class="field-label">Request Timeout (seconds)</label>
+              <input type="number" id="cfg-request_timeout_sec" min="5" max="120" />
+            </div>
+          </div>
+          <div class="mt-2">
+            <div class="row-between mb-1">
+              <label class="field-label" style="margin:0;">API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
+              <button class="btn btn-emerald btn-sm" type="button" id="cfg-get-key-btn" onclick="openProviderKeyUrl('cfg')">Get Free Groq Key ↗</button>
+            </div>
+            <div class="row" style="flex-wrap:wrap;">
+              <input type="text" id="cfg-api_key" class="mono" style="flex:1;min-width:200px;" placeholder="Paste your gsk_... or sk-... key here" autocomplete="off" spellcheck="false" />
+              <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('cfg-api_key')">Paste</button>
+              <button class="btn btn-sm" type="button" onclick="copyFromInput('cfg-api_key')">Copy</button>
+              <button class="btn btn-sm" type="button" onclick="cutFromInput('cfg-api_key')">Cut</button>
+              <button class="btn btn-sm" type="button" onclick="togglePass('cfg-api_key', this)">Hide</button>
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="field-label">Base URL</label>
+            <input type="text" id="cfg-base_url" class="mono" />
           </div>
           <div class="grid-2 mt-2">
             <div>
-              <label class="field-label">Speech Recognition Engine</label>
-              <select id="cfg-speech_engine">
-                <option value="auto">Auto — High-Accuracy Cloud + Offline Fallback (Recommended)</option>
-                <option value="local">Offline Only — Clango Intelligence Model (No Key, Lower Name Accuracy)</option>
-                <option value="cloud">Cloud Only — Groq / OpenAI (Best for Indian Names &amp; Accents)</option>
+              <label class="field-label">Whisper Speech Model</label>
+              <select id="cfg-transcription_model">
+                <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (Fast + Accurate)</option>
+                <option value="whisper-large-v3">whisper-large-v3 (Best for Indian Names &amp; Accents)</option>
+                <option value="whisper-1">whisper-1 (OpenAI)</option>
               </select>
             </div>
-            <div>
-              <label class="field-label">Text Polish &amp; Formatting Engine</label>
-              <select id="cfg-cleanup_engine">
-                <option value="builtin">Clango Intelligence Text Engine (Offline · Instant)</option>
-                <option value="llm">Optional Cloud AI Polish (Requires API Key)</option>
-              </select>
-            </div>
+            <div><label class="field-label">AI Grammar Model (auto-fallback)</label><input type="text" id="cfg-cleanup_model" class="mono" placeholder="llama-3.1-8b-instant" /></div>
           </div>
-          <div class="row mt-2" style="flex-wrap:wrap;gap:8px;">
-            <select id="sa-lang-select" style="width:190px;padding:6px 10px;font-size:12px;">
-              <option value="en">English Pack (~32.6 MB)</option>
-              <option value="hi">Hindi / हिन्दी Pack (~32.2 MB)</option>
-              <option value="mr">Marathi / मराठी Pack (~32.2 MB)</option>
-              <option value="ur">Urdu Pack (~32.2 MB)</option>
-            </select>
-            <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Pack</button>
-          </div>
-          <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
-            <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
-            <div id="sa-prog-msg" style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">Preparing download...</div>
+          <div class="setting-row mt-1"><div><div class="setting-title">Enable AI Grammar &amp; Punctuation Cleanup</div><div class="setting-desc">Fixes scrambled words, self-corrections, grammar, punctuation &amp; structured lists.</div></div><label class="toggle"><input type="checkbox" id="cfg-enable_cleanup" /><span class="toggle-slider"></span></label></div>
+          <div class="row mt-2">
+            <button class="btn btn-primary" onclick="testProviderKey('cfg')">Test Key</button>
+            <span id="cfg-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
           </div>
         </div>
 
         <div class="glass">
           <details class="opt-cloud">
             <summary>
-              <span>Optional: Cloud AI Key (Groq / OpenAI / Custom)</span>
-              <span class="chip">Optional ▾</span>
+              <span>Optional: Offline Backup Engine (No API Key · Lower Accuracy on Names)</span>
+              <span class="chip" id="sa-status-badge">Optional ▾</span>
             </summary>
             <div style="padding-top:12px;">
               <div class="grid-2">
                 <div>
-                  <label class="field-label">Provider Preset</label>
-                  <select id="cfg-provider" onchange="applyProviderPreset('cfg')">
-                    <option value="groq">Groq (Optional Cloud)</option>
-                    <option value="openai">OpenAI (Optional Cloud)</option>
-                    <option value="custom">Custom OpenAI-Compatible URL</option>
+                  <label class="field-label">Speech Recognition Engine</label>
+                  <select id="cfg-speech_engine">
+                    <option value="cloud">Cloud Only — Best Accuracy (Recommended)</option>
+                    <option value="auto">Auto — Cloud + Offline Fallback</option>
+                    <option value="local">Offline Only (No Key, Lower Name Accuracy)</option>
                   </select>
                 </div>
                 <div>
-                  <label class="field-label">Request Timeout (seconds)</label>
-                  <input type="number" id="cfg-request_timeout_sec" min="5" max="120" />
-                </div>
-              </div>
-              <div class="mt-2">
-                <div class="row-between mb-1">
-                  <label class="field-label" style="margin:0;">Optional API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
-                  <button class="btn btn-emerald btn-sm" type="button" id="cfg-get-key-btn" onclick="openProviderKeyUrl('cfg')">Get Groq API Key ↗</button>
-                </div>
-                <div class="row" style="flex-wrap:wrap;">
-                  <input type="text" id="cfg-api_key" class="mono" style="flex:1;min-width:200px;" placeholder="Optional — paste key only if enabling Cloud mode" autocomplete="off" spellcheck="false" />
-                  <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('cfg-api_key')">Paste</button>
-                  <button class="btn btn-sm" type="button" onclick="copyFromInput('cfg-api_key')">Copy</button>
-                  <button class="btn btn-sm" type="button" onclick="cutFromInput('cfg-api_key')">Cut</button>
-                  <button class="btn btn-sm" type="button" onclick="togglePass('cfg-api_key', this)">Hide</button>
-                </div>
-              </div>
-              <div class="mt-2">
-                <label class="field-label">Base URL</label>
-                <input type="text" id="cfg-base_url" class="mono" />
-              </div>
-              <div class="grid-2 mt-2">
-                <div>
-                  <label class="field-label">Cloud Speech Model</label>
-                  <select id="cfg-transcription_model">
-                    <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (Fastest)</option>
-                    <option value="whisper-large-v3">whisper-large-v3 (High Accuracy)</option>
-                    <option value="whisper-1">whisper-1 (OpenAI)</option>
+                  <label class="field-label">Text Polish Engine</label>
+                  <select id="cfg-cleanup_engine">
+                    <option value="llm">AI Grammar Polish (Recommended)</option>
+                    <option value="builtin">Offline Rule Engine</option>
                   </select>
                 </div>
-                <div><label class="field-label">Cloud Cleanup Model (auto-fallback)</label><input type="text" id="cfg-cleanup_model" class="mono" placeholder="llama-3.1-8b-instant" /></div>
               </div>
-              <div class="setting-row mt-1"><div><div class="setting-title">Enable Smart Cleanup</div><div class="setting-desc">Resolve self-corrections, scrambled words, fillers, punctuation &amp; structured lists.</div></div><label class="toggle"><input type="checkbox" id="cfg-enable_cleanup" /><span class="toggle-slider"></span></label></div>
-              <div class="row mt-2">
-                <button class="btn btn-emerald" onclick="testProviderKey('cfg')">Test Key</button>
-                <span id="cfg-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
+              <div class="row mt-2" style="flex-wrap:wrap;gap:8px;">
+                <select id="sa-lang-select" style="width:190px;padding:6px 10px;font-size:12px;">
+                  <option value="en">English Pack (~32.6 MB)</option>
+                  <option value="hi">Hindi / हिन्दी Pack (~32.2 MB)</option>
+                  <option value="mr">Marathi / मराठी Pack (~32.2 MB)</option>
+                  <option value="ur">Urdu Pack (~32.2 MB)</option>
+                </select>
+                <button class="btn btn-emerald btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Pack</button>
+              </div>
+              <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
+                <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
+                <div id="sa-prog-msg" style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">Preparing download...</div>
               </div>
             </div>
           </details>
