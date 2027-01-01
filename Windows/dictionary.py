@@ -48,6 +48,140 @@ INDIAN_NAME_FILES = [
     ("names_last.txt", "Indian Last Name"),
 ]
 
+# Common Hindi / Hinglish / Indian English speech-to-text misspellings -> canonical spelling
+_HINDI_CANONICAL_WORDS: dict[str, str] = {
+    # Indian English & Hinglish vocabulary
+    "lack": "lakh",  # handled carefully with numeric/currency context below
+    "laks": "lakhs",
+    "lac": "lakh",
+    "lacs": "lakhs",
+    "cror": "crore",
+    "crors": "crores",
+    "rupe": "rupee",
+    "rupes": "rupees",
+    "rupies": "rupees",
+    "rupy": "rupee",
+    "namastey": "namaste",
+    "namastay": "namaste",
+    "namaskar": "namaskar",
+    "dhanyavad": "dhanyawad",
+    "dhanyavaad": "dhanyawad",
+    "shukria": "shukriya",
+    "bhaya": "bhaiya",
+    "bhiya": "bhaiya",
+    "didee": "didi",
+    "paner": "paneer",
+    "biriyani": "biryani",
+    "chapatis": "chapatis",
+    "achha": "accha",
+    "acha": "accha",
+    "thik": "theek",
+    "teek": "theek",
+    "bahut": "bahut",
+    "bilkul": "bilkul",
+    "zaroor": "zaroor",
+    "jarur": "zaroor",
+    "swagat": "swagat",
+    "parivar": "parivar",
+    "mandir": "mandir",
+    "prasad": "prasad",
+    # Indian festivals & places
+    "diwali": "Diwali",
+    "deepavali": "Deepavali",
+    "holi": "Holi",
+    "navratri": "Navratri",
+    "ganpati": "Ganpati",
+    "rakhi": "Rakhi",
+    "mumbai": "Mumbai",
+    "mumbay": "Mumbai",
+    "delhi": "Delhi",
+    "pune": "Pune",
+    "puna": "Pune",
+    "bengaluru": "Bengaluru",
+    "bangaluru": "Bengaluru",
+    "banglore": "Bengaluru",
+    "bangalore": "Bengaluru",
+    "hyderabad": "Hyderabad",
+    "hydrabad": "Hyderabad",
+    "ahmedabad": "Ahmedabad",
+    "ahemadabad": "Ahmedabad",
+    "ahmadabad": "Ahmedabad",
+    "vadodara": "Vadodara",
+    "surat": "Surat",
+    "jaipur": "Jaipur",
+    "kolkata": "Kolkata",
+    "chennai": "Chennai",
+    "indore": "Indore",
+    "bhopal": "Bhopal",
+    "lucknow": "Lucknow",
+    "gujarat": "Gujarat",
+    "gujrat": "Gujarat",
+    "maharashtra": "Maharashtra",
+    "maharastra": "Maharashtra",
+    "rajasthan": "Rajasthan",
+    "bharat": "Bharat",
+    "india": "India",
+    # Frequently misheard Hindi / Indian names
+    "bavsar": "Bhavsar",
+    "bhavsr": "Bhavsar",
+    "yashat": "Yajat",
+    "yajath": "Yajat",
+    "yajat": "Yajat",
+    "yazat": "Yazat",
+    "pria": "Priya",
+    "preeya": "Priya",
+    "rohn": "Rohan",
+    "arav": "Aarav",
+    "arhav": "Aarav",
+    "anaya": "Ananya",
+    "aditee": "Aditi",
+    "dipika": "Deepika",
+    "deepeka": "Deepika",
+    "vikrm": "Vikram",
+    "sidharth": "Siddharth",
+    "sharma": "Sharma",
+    "sarma": "Sharma",
+    "aggarwal": "Agarwal",
+    "chaudhary": "Choudhary",
+    "puja": "Pooja",
+    "ishan": "Ishaan",
+    "vihan": "Vihaan",
+    "reyans": "Reyansh",
+    "shreya": "Shreya",
+    "kavya": "Kavya",
+    "tanvi": "Tanvi",
+    "sneha": "Sneha",
+    "arjun": "Arjun",
+    "kabir": "Kabir",
+}
+
+_HINDI_MULTI_FIXES: list[tuple[str, str]] = [
+    (r"\bya\s+jat\b", "Yajat"),
+    (r"\bbhav\s+sar\b", "Bhavsar"),
+    (r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred)\s+lack(s?)\b", r"\1 lakh\2"),
+    (r"\black(s?)\s+rupee(s?)\b", r"lakh\1 rupee\2"),
+]
+
+
+def _phonetic_key_indian(word: str) -> str:
+    """Normalize Hindi/Indian aspiration & vowel doubling so misheard names match canonically."""
+    s = (word or "").strip().lower()
+    if len(s) < 4 or not s.isalpha():
+        return ""
+    for a, b in (
+        ("bh", "b"), ("dh", "d"), ("gh", "g"), ("kh", "k"), ("ph", "f"),
+        ("th", "t"), ("sh", "s"), ("chh", "ch"), ("zh", "j"),
+        ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"),
+        ("ay", "e"), ("ey", "e"), ("w", "v"), ("y", "i"),
+    ):
+        s = s.replace(a, b)
+    # Collapse consecutive duplicate characters
+    out = [s[0]]
+    for ch in s[1:]:
+        if ch != out[-1]:
+            out.append(ch)
+    return "".join(out)
+
 
 class EnglishDictionary:
     """Thread-safe English dictionary + categorized Indian names dictionary."""
@@ -61,6 +195,7 @@ class EnglishDictionary:
         # Categorized Indian names
         self._indian_names: dict[str, str] = {}            # lowercase -> Title Case display
         self._indian_categories: dict[str, list[str]] = {} # lowercase -> list of category labels
+        self._indian_phonetic: dict[str, str] = {}         # phonetic key -> canonical Title Case name
         self._indian_counts: dict[str, int] = {}
         self._loaded = False
         self._lock = threading.Lock()
@@ -110,6 +245,13 @@ class EnglishDictionary:
         self._indian_names = names_map
         self._indian_categories = cats_map
         self._indian_counts = counts
+        phon: dict[str, str] = {}
+        for low, display in names_map.items():
+            if len(low) >= 4 and low not in _COMMON_ENGLISH_LOWER:
+                pk = _phonetic_key_indian(low)
+                if pk and pk not in phon:
+                    phon[pk] = display
+        self._indian_phonetic = phon
 
     def ensure_loaded(self) -> bool:
         if self._loaded:
@@ -251,19 +393,26 @@ class EnglishDictionary:
         return unknown
 
     def apply_custom_casing(self, text: str, custom_vocab: list[str] | None = None) -> str:
-        """Preserve exact casing of custom vocabulary words AND capitalize ONLY pure Indian names
-        (never force-capitalize words that exist in the standard English dictionary!)."""
+        """Preserve exact casing of custom vocabulary words, fix common Hindi/Indian English
+        misspellings & phonetic Indian names, while NEVER corrupting ordinary English words."""
         if not text:
             return text
         self.ensure_loaded()
         custom_map = {w.strip().lower(): w.strip() for w in (custom_vocab or []) if w.strip()}
+
+        # Context-aware multi-word Hindi / Indian English fixes first
+        for pat, repl in _HINDI_MULTI_FIXES:
+            text = re.sub(pat, repl, text, flags=re.IGNORECASE)
 
         def _repl(m: re.Match[str]) -> str:
             tok = m.group(0)
             low = tok.lower()
             if low in custom_map:
                 return custom_map[low]
-            # Only auto-capitalize if it is a pure Indian name NOT present in standard English words
+            # Curated Hindi / Indian English & city/name corrections (skip bare 'lack' unless multi-rule hit)
+            if low in _HINDI_CANONICAL_WORDS and low != "lack":
+                return _HINDI_CANONICAL_WORDS[low]
+            # Exact Indian name match (only when NOT a standard English word)
             if (
                 low in self._indian_names
                 and low not in self._english_only
@@ -271,6 +420,16 @@ class EnglishDictionary:
                 and len(low) >= 3
             ):
                 return self._indian_names[low]
+            # Phonetic match against all 5,040 Indian names (strictly for non-English unknown tokens >= 4 chars)
+            if (
+                len(low) >= 4
+                and tok.isalpha()
+                and low not in self._english_only
+                and low not in _COMMON_ENGLISH_LOWER
+            ):
+                pk = _phonetic_key_indian(low)
+                if pk and pk in self._indian_phonetic:
+                    return self._indian_phonetic[pk]
             return tok
 
         return re.sub(r"\b[A-Za-z][A-Za-z0-9_]*\b", _repl, text)

@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">Setup v1.2.0</div>
+        <div class="side-ver">v1.2.0 Installer</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -158,7 +158,7 @@
 
 <script>
 const api = () => window.pywebview && window.pywebview.api;
-const STEP_NAMES = ['Welcome', 'Location & Icons', 'Intelligence Model', 'Function Keys', 'Installing', 'Finish'];
+const STEP_NAMES = ['Welcome', 'Folder & Icons', 'Speech Engine', 'Shortcuts', 'Installing', 'Done'];
 let step = 0;
 let recording = null;
 let captured = [];
@@ -428,21 +428,31 @@ function normKey(e) {
   return k.length === 1 ? k.toUpperCase() : k;
 }
 window.addEventListener('keydown', (e) => {
-  if (!recording) return;
-  if (e.key === 'Escape') { e.preventDefault(); cancelRec(); return; }
-  e.preventDefault(); e.stopPropagation();
-  const tok = normKey(e);
-  if (tok && !captured.includes(tok)) {
-    captured.push(tok);
-    const ord = ['Ctrl','Shift','Alt','Win'];
-    captured.sort((a,b) => {
-      const ia = ord.indexOf(a), ib = ord.indexOf(b);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      return 0;
-    });
-    render();
+  if (recording) {
+    if (e.key === 'Escape') { e.preventDefault(); cancelRec(); return; }
+    e.preventDefault(); e.stopPropagation();
+    const tok = normKey(e);
+    if (tok && !captured.includes(tok)) {
+      captured.push(tok);
+      const ord = ['Ctrl','Shift','Alt','Win'];
+      captured.sort((a,b) => {
+        const ia = ord.indexOf(a), ib = ord.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
+      });
+      render();
+    }
+    return;
+  }
+  // Pressing Enter advances the Setup Wizard (Next > / Install / Finish)
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'button' || tag === 'summary' || tag === 'select' || tag === 'textarea' || tag === 'a') return;
+    if (step === 4) return;
+    e.preventDefault();
+    move(1);
   }
 }, true);
 

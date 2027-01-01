@@ -1059,9 +1059,9 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
             <span class="chip chip-emerald" id="home-dict-chip">Dictionary: loading...</span>
-            <span class="chip chip-emerald" id="home-speech-chip">Clango Intelligence: Local</span>
-            <span class="chip" id="home-mode-chip">Intelligence Engine: Offline</span>
-            <span class="chip" id="home-provider-chip">Mode: Offline</span>
+            <span class="chip chip-emerald" id="home-speech-chip">Offline · Ready</span>
+            <span class="chip" id="home-mode-chip">Smart Polish</span>
+            <span class="chip" id="home-provider-chip">Local</span>
           </div>
         </div>
       </div>
@@ -1366,8 +1366,14 @@
               </select>
             </div>
           </div>
-          <div class="row mt-2">
-            <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Offline Pack (~32.6 MB)</button>
+          <div class="row mt-2" style="flex-wrap:wrap;gap:8px;">
+            <select id="sa-lang-select" style="width:190px;padding:6px 10px;font-size:12px;">
+              <option value="en">English Pack (~32.6 MB)</option>
+              <option value="hi">Hindi / हिन्दी Pack (~32.2 MB)</option>
+              <option value="mr">Marathi / मराठी Pack (~32.2 MB)</option>
+              <option value="ur">Urdu Pack (~32.2 MB)</option>
+            </select>
+            <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Pack</button>
           </div>
           <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
             <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
@@ -1632,7 +1638,7 @@ function renderHeroKeycaps() {
 }
 
 const THEME_LIST = [
-  { id: 'frost', label: 'Spatial Frost', color: '#7C4DFF' },
+  { id: 'frost', label: 'Violet Frost', color: '#7C4DFF' },
   { id: 'emerald', label: 'Emerald Glass', color: '#10B981' },
   { id: 'ocean', label: 'Ocean Blue', color: '#0EA5E9' },
   { id: 'violet', label: 'Royal Violet', color: '#8B5CF6' },
@@ -1640,7 +1646,7 @@ const THEME_LIST = [
   { id: 'rose', label: 'Rose Quartz', color: '#F43F5E' },
   { id: 'mono', label: 'Minimal Mono', color: '#CBD5E1' },
   { id: 'light', label: 'Light Frost', color: '#F8FAFC' },
-  { id: 'custom', label: 'Custom Theme', color: '#7C4DFF' },
+  { id: 'custom', label: 'Custom', color: '#7C4DFF' },
 ];
 
 function _hexToRgb(hex) {
@@ -1781,8 +1787,8 @@ function hydrateUI() {
   const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
   const speechEngine = c.speech_engine || 'local';
   document.getElementById('api-banner').style.display = (noKey && speechEngine === 'cloud') ? 'flex' : 'none';
-  document.getElementById('home-provider-chip').textContent = speechEngine === 'local' ? 'Mode: 100% Offline' : ('Cloud: ' + (c.provider || 'groq').toUpperCase());
-  document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'llm' ? 'Text Polish: Cloud AI' : 'Clango Intelligence: On';
+  document.getElementById('home-provider-chip').textContent = speechEngine === 'local' ? 'Local Mode' : ('Cloud · ' + (c.provider || 'groq').toUpperCase());
+  document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'llm' ? 'Cloud Polish' : 'Smart Polish';
   updateSpeechAgentUI(STATE.speechAgent || {});
   document.getElementById('live-words-toggle').checked = !!c.live_words_preview;
   document.getElementById('said-box').value = c.last_dictation || '';
@@ -1818,7 +1824,7 @@ function hydrateUI() {
 function updateDictChips(count, indianCount) {
   STATE.dictCount = count || STATE.dictCount;
   if (indianCount !== undefined && indianCount !== null) STATE.indianCount = indianCount;
-  document.getElementById('home-dict-chip').textContent = 'Complete English dictionary A to Z · All Indian names A to Z';
+  document.getElementById('home-dict-chip').textContent = 'English & Indian Names A–Z';
   document.getElementById('words-dict-count').textContent = 'Complete English dictionary A to Z · An Indian names dictionary from A to Z';
 }
 
@@ -2700,15 +2706,15 @@ function updateSpeechAgentUI(st) {
   if (st && st.ready) {
     if (badge) badge.textContent = 'Ready Offline ✓';
     if (btn) btn.textContent = 'Pack Installed ✓';
-    if (chip) chip.textContent = mode === 'cloud' ? 'Cloud Speech Active' : 'Clango Intelligence: Ready ✓';
+    if (chip) chip.textContent = mode === 'cloud' ? 'Cloud Ready' : 'Offline · Ready';
   } else if (st && st.runtime_available) {
     const mb = st.size_mb || 32.6;
     if (badge) badge.textContent = `Download Pack (~${mb} MB)`;
-    if (btn) btn.textContent = `Download Offline Pack (~${mb} MB)`;
-    if (chip) chip.textContent = mode === 'local' ? 'Clango Intelligence: Get Pack' : 'Clango Intelligence: Standby';
+    if (btn) btn.textContent = `Download Pack (~${mb} MB)`;
+    if (chip) chip.textContent = mode === 'local' ? 'Offline · Get Pack' : 'Auto · Offline Ready';
   } else {
     if (badge) badge.textContent = 'Cloud Mode';
-    if (chip) chip.textContent = 'Speech: Cloud';
+    if (chip) chip.textContent = 'Cloud';
   }
 }
 
@@ -2718,8 +2724,8 @@ async function downloadSpeechPack() {
   const msg = document.getElementById('sa-prog-msg');
   if (btn) btn.disabled = true;
   if (wrap) wrap.style.display = 'block';
-  if (msg) msg.textContent = 'Starting Clango Intelligence Model download...';
-  const lang = document.getElementById('cfg-language')?.value || STATE.config.language || 'en';
+  if (msg) msg.textContent = 'Downloading offline speech pack...';
+  const lang = document.getElementById('sa-lang-select')?.value || document.getElementById('cfg-language')?.value || STATE.config.language || 'en';
   try { await api().download_speech_pack(lang); } catch (e) { if (btn) btn.disabled = false; }
 }
 
