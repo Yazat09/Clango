@@ -196,6 +196,14 @@ def _phonetic_key_indian(word: str) -> str:
     return "".join(out)
 
 
+def _indian_fuzzy_key(word: str) -> str:
+    """Broader phonetic key used strictly for safe fuzzy matching on unknown non-English tokens."""
+    s = _phonetic_key_indian(word)
+    if not s:
+        return ""
+    return s.replace("z", "j").replace("d", "t").replace("q", "k")
+
+
 class EnglishDictionary:
     """Thread-safe English dictionary + categorized Indian names dictionary."""
 
@@ -209,6 +217,7 @@ class EnglishDictionary:
         self._indian_names: dict[str, str] = {}            # lowercase -> Title Case display
         self._indian_categories: dict[str, list[str]] = {} # lowercase -> list of category labels
         self._indian_phonetic: dict[str, str] = {}         # phonetic key -> canonical Title Case name
+        self._indian_fuzzy_by_len: dict[int, list[tuple[str, str, str]]] = {}  # len(fKey) -> [(low, fKey, display)]
         self._indian_counts: dict[str, int] = {}
         self._loaded = False
         self._lock = threading.Lock()
@@ -259,12 +268,19 @@ class EnglishDictionary:
         self._indian_categories = cats_map
         self._indian_counts = counts
         phon: dict[str, str] = {}
+        fuzzy_buckets: dict[int, list[tuple[str, str, str]]] = {}
+        seen_fkeys: set[str] = set()
         for low, display in names_map.items():
             if len(low) >= 4 and low not in _COMMON_ENGLISH_LOWER:
                 pk = _phonetic_key_indian(low)
                 if pk and pk not in phon:
                     phon[pk] = display
+                fk = _indian_fuzzy_key(low)
+                if fk and len(fk) >= 4 and fk not in seen_fkeys:
+                    seen_fkeys.add(fk)
+                    fuzzy_buckets.setdefault(len(fk), []).append((low, fk, display))
         self._indian_phonetic = phon
+        self._indian_fuzzy_by_len = fuzzy_buckets
 
     def ensure_loaded(self) -> bool:
         if self._loaded:
@@ -405,17 +421,110 @@ class EnglishDictionary:
             unknown.append(tok)
         return unknown
 
-    def apply_custom_casing(self, text: str, custom_vocab: list[str] | None = None) -> str:
-        """Preserve exact casing of custom vocabulary words, fix common Hindi/Indian English
-        misspellings & phonetic Indian names, while NEVER corrupting ordinary English words."""
+    def _fuzzy_match_priority(
+        self,
+        tok_low: str,
+        priority_entries: list[tuple[str, str, str]],
+        cutoff: float = 0.66,
+    ) -> str | None:
+        """Match an unknown non-English token against user_name tokens & custom Words."""
+        if len(tok_low) < 4 or not tok_low.isalpha():
+            return None
+        tok_fk = _indian_fuzzy_key(tok_low)
+        best_disp: str | None = None
+        best_score = 0.0
+        for p_low, p_fk, p_disp in priority_entries:
+            if abs(len(p_low) - len(tok_low)) > 2:
+                continue
+            r_raw = difflib.SequenceMatcher(None, tok_low, p_low).ratio()
+            r_phon = difflib.SequenceMatcher(None, tok_fk, p_fk).ratio() if (tok_fk and p_fk) else 0.0
+            score = max(r_raw, r_phon)
+            # Handle initial v/y/e/i vowel-glide confusion (e.g., 'vijad'/'ejat' -> 'Yajat')
+            if len(tok_fk) >= 4 and len(p_fk) >= 4 and tok_fk[1:] == p_fk[1:] and (
+                tok_fk[0] in ("v", "i", "e", "w", "y") and p_fk[0] in ("v", "i", "e", "w", "y")
+            ):
+                score = max(score, 0.85)
+            # Handle single-consonant-drop/glide mishearings on user's own name (e.g., 'vidad' -> 'Yajat')
+            if len(tok_fk) >= 5 and len(p_fk) >= 5 and tok_fk[2] == p_fk[2] and tok_fk[-1] == p_fk[-1]:
+                if tok_fk[0] in ("v", "w", "y", "i", "e") and p_fk[0] in ("v", "w", "y", "i", "e"):
+                    score = max(score, 0.72)
+            if score > best_score:
+                best_score = score
+                best_disp = p_disp
+        return best_disp if best_score >= cutoff else None
+
+    def _fuzzy_match_indian_list(self, tok_low: str) -> str | None:
+        """Safely match an unknown non-English token (>= 4 chars) against all 5,040 Indian names."""
+        if len(tok_low) < 4 or not tok_low.isalpha():
+            return None
+        fk = _indian_fuzzy_key(tok_low)
+        if len(fk) < 4:
+            return None
+        best_disp: str | None = None
+        best_score = 0.0
+        for blen in (len(fk) - 1, len(fk), len(fk) + 1):
+            for cand_low, cand_fk, cand_disp in self._indian_fuzzy_by_len.get(blen, ()):
+                # Quick first-letter filter keeps lookup blazing fast (~0.1 ms) and avoids false positives
+                if cand_fk[0] != fk[0] and not (
+                    {cand_fk[0], fk[0]} <= {"v", "w", "y", "i"}
+                    or {cand_fk[0], fk[0]} <= {"s", "c"}
+                    or {cand_fk[0], fk[0]} <= {"j", "z"}
+                ):
+                    continue
+                ratio = max(
+                    difflib.SequenceMatcher(None, fk, cand_fk).ratio(),
+                    difflib.SequenceMatcher(None, tok_low, cand_low).ratio(),
+                )
+                if ratio > best_score:
+                    best_score = ratio
+                    best_disp = cand_disp
+        return best_disp if best_score >= 0.82 else None
+
+    def apply_custom_casing(
+        self,
+        text: str,
+        custom_vocab: list[str] | None = None,
+        user_name: str = "",
+    ) -> str:
+        """Preserve exact casing of custom vocabulary words & user_name, fix common Hindi/Indian English
+        misspellings & phonetic/fuzzy Indian names (5,040 names), while NEVER corrupting English words."""
         if not text:
             return text
         self.ensure_loaded()
         custom_map = {w.strip().lower(): w.strip() for w in (custom_vocab or []) if w.strip()}
 
+        # Build prioritized match entries from the user's configured name + custom Words tab
+        priority_entries: list[tuple[str, str, str]] = []
+        seen_pri: set[str] = set()
+        for src in list(custom_vocab or []) + ([user_name] if user_name else []):
+            for piece in re.findall(r"[A-Za-z][A-Za-z0-9_]*", str(src or "")):
+                pl = piece.lower()
+                if len(pl) >= 4 and pl not in seen_pri and pl not in _COMMON_ENGLISH_LOWER:
+                    seen_pri.add(pl)
+                    disp = piece if any(c.isupper() for c in piece) else piece.title()
+                    priority_entries.append((pl, _indian_fuzzy_key(pl), disp))
+                    custom_map.setdefault(pl, disp)
+
         # Context-aware multi-word Hindi / Indian English fixes first
         for pat, repl in _HINDI_MULTI_FIXES:
             text = re.sub(pat, repl, text, flags=re.IGNORECASE)
+
+        # Intro-phrase recovery for the user's configured name (e.g., "my name is yajor" -> "my name is Yajat")
+        if priority_entries:
+            _intro_re = re.compile(
+                r"\b(my name is|myself|i am|i'm|this is|call me)\s+([A-Za-z]{4,})",
+                flags=re.IGNORECASE,
+            )
+
+            def _intro_repl(m: re.Match[str]) -> str:
+                prefix, name_tok = m.group(1), m.group(2)
+                nl = name_tok.lower()
+                if nl in self._english_only or nl in _COMMON_ENGLISH_LOWER:
+                    return m.group(0)
+                pm = self._fuzzy_match_priority(nl, priority_entries, cutoff=0.58)
+                return f"{prefix} {pm}" if pm else m.group(0)
+
+            text = _intro_re.sub(_intro_repl, text)
 
         def _repl(m: re.Match[str]) -> str:
             tok = m.group(0)
@@ -433,16 +542,26 @@ class EnglishDictionary:
                 and len(low) >= 3
             ):
                 return self._indian_names[low]
-            # Phonetic match against all 5,040 Indian names (strictly for non-English unknown tokens >= 4 chars)
+            # Only run phonetic / fuzzy name recovery on NON-ENGLISH unknown tokens (>= 4 chars)
             if (
                 len(low) >= 4
                 and tok.isalpha()
                 and low not in self._english_only
                 and low not in _COMMON_ENGLISH_LOWER
             ):
+                # 1) Prioritize the user's own configured name + custom Words tab
+                if priority_entries:
+                    pm = self._fuzzy_match_priority(low, priority_entries)
+                    if pm:
+                        return pm
+                # 2) Exact phonetic key match across all 5,040 Indian names
                 pk = _phonetic_key_indian(low)
                 if pk and pk in self._indian_phonetic:
                     return self._indian_phonetic[pk]
+                # 3) Safe high-threshold fuzzy phonetic match across all 5,040 Indian names
+                fm = self._fuzzy_match_indian_list(low)
+                if fm:
+                    return fm
             return tok
 
         return re.sub(r"\b[A-Za-z][A-Za-z0-9_]*\b", _repl, text)

@@ -38,7 +38,7 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.3.0",
+    "version": "1.3.1",
     "user_name": "",
     "setup_completed": False,
     # v1.3.0 Offline-first: built-in speech model bundled right inside the app (zero API key required!)

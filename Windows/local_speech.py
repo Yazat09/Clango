@@ -40,11 +40,11 @@ _PACK_DEFS: dict[str, dict[str, Any]] = {
     },
     "en": {
         "file": "clango-en-pack.bin",
-        "label": "English / European Pack",
-        "langs": ("en", "es", "it", "pt"),
-        "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-es-it-pt.tzf.gz",
-        "size": 32201841,
-        "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
+        "label": "English Pack (Latest v10)",
+        "langs": ("en", "ru", "uk"),
+        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz",
+        "size": 33400935,
+        "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
     },
     "hi": {
         "file": "clango-hi-pack.bin",
@@ -91,7 +91,6 @@ def _resolve_pack_file(key: str) -> Path:
         base / "speech_models" / fname,
         Path(sys.executable).resolve().parent / "models" / fname,
         Path(__file__).resolve().parent.parent / "build" / "speech_models" / fname,
-        get_models_dir() / fname,
     ]
     for c in candidates:
         if c.exists() and c.stat().st_size > 10000:
@@ -149,14 +148,14 @@ def _wav_to_float32_pcm16k(wav_bytes: bytes) -> bytes:
         x_new = np.linspace(0.0, 1.0, num=new_len, endpoint=False)
         audio = np.interp(x_new, x_old, audio).astype(np.float32)
 
-    # Remove DC offset, apply gentle clipping-safe gain, and pad 0.35s silence for clean VAD/end-of-word decode
+    # Remove DC offset, apply gentle clipping-safe gain (never distort consonants), and pad 0.15s silence
     if audio.size > 0:
         audio = audio - float(np.mean(audio))
         peak = float(np.max(np.abs(audio)))
-        if 0.01 < peak < 0.35:
-            gain = min(4.0, 0.70 / peak)
-            audio = np.clip(audio * gain, -0.96, 0.96)
-        pad = np.zeros(2400, dtype=np.float32)  # 0.15s extra guard at 16 kHz
+        if 0.005 < peak < 0.25:
+            gain = min(2.2, 0.55 / peak)
+            audio = np.clip(audio * gain, -0.90, 0.90)
+        pad = np.zeros(2400, dtype=np.float32)  # 0.15s guard at 16 kHz
         audio = np.concatenate([pad, audio, pad], axis=0)
 
     return np.ascontiguousarray(audio, dtype="<f4").tobytes()
@@ -338,12 +337,10 @@ class ClangoSpeechAgent:
         if not pcm:
             return ""
 
-        # Feed clean 1-second float32 chunks matching the runtime's streaming buffer expectations
-        chunk_bytes = 16000 * 4
-        chunks = [pcm[i : i + chunk_bytes] for i in range(0, len(pcm), chunk_bytes)]
+        # Full-context single-buffer pass (matches v1.1.0 decoding — avoids splitting words on 1s cuts)
         with self._lock:
             model = self._get_model(pack_key)
-            pieces = model.transcribe(iter(chunks), [lang_code], None)
+            pieces = model.transcribe(iter([pcm]), [lang_code], None)
 
         out_words: list[str] = []
         for piece in pieces or ():

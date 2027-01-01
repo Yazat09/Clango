@@ -100,7 +100,7 @@ def _register_uninstaller(install_dir: Path, dest_uninst: Path, icon_path: str) 
 
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_REG_KEY) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "Clango")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.3.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "1.3.1")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "Yajat Bhavsar")
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, f"{icon_path},0")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
@@ -214,7 +214,7 @@ class InstallerAPI:
             else:
                 icon_target = str(dest_exe)
 
-            # Write clean v1.3.0 offline-first config (bundled model pre-installed; Groq key strictly optional)
+            # Write clean v1.3.1 offline-first config (bundled model pre-installed; Groq key strictly optional)
             user_name = str(data.get("user_name", "")).strip()
             api_key = str(data.get("api_key", "")).strip()
             self._store.set("user_name", user_name)
@@ -333,7 +333,7 @@ def main() -> None:
         html_path = Path(__file__).resolve().parent / "ui" / "installer.html"
 
     win = webview.create_window(
-        "Setup - Clango v1.3.0",
+        "Setup - Clango v1.3.1",
         url=html_path.as_uri(),
         js_api=api,
         width=740,

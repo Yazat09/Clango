@@ -535,7 +535,7 @@ class ClangoBridge:
 
                 if edit_sel:
                     rewritten = edit_selected_text(edit_sel, raw, self._store.config, vocab)
-                    final = self._dict.apply_custom_casing(rewritten, vocab)
+                    final = self._dict.apply_custom_casing(rewritten, vocab, user_name=user_name)
                     kind = "edit"
                     insert_txt = final
                 elif self._store.get("visual_triggers_enabled", True) and (
@@ -555,7 +555,7 @@ class ClangoBridge:
                 elif mode == "hold" and live_so_far:
                     # ALWAYS replace the live draft in the active field with the EXACT polished text!
                     cleaned = cleanup_transcript(raw, self._store.config, vocab)
-                    final = self._dict.apply_custom_casing(cleaned, vocab)
+                    final = self._dict.apply_custom_casing(cleaned, vocab, user_name=user_name)
                     if hwnd and final != live_so_far:
                         send_backspaces(len(live_so_far))
                         time.sleep(0.04)
@@ -565,7 +565,7 @@ class ClangoBridge:
                     kind = "live"
                 else:
                     cleaned = cleanup_transcript(raw, self._store.config, vocab)
-                    final = self._dict.apply_custom_casing(cleaned, vocab)
+                    final = self._dict.apply_custom_casing(cleaned, vocab, user_name=user_name)
                     insert_txt = final
                     kind = "dictation"
 
@@ -751,16 +751,18 @@ class ClangoBridge:
 
     def polish_preview(self, raw_text: str) -> dict[str, str]:
         vocab = self._store.vocab_terms()
+        user_name = str(self._store.get("user_name", "")).strip()
         polished = cleanup_transcript(raw_text, self._store.config, vocab)
-        polished = self._dict.apply_custom_casing(polished, vocab)
+        polished = self._dict.apply_custom_casing(polished, vocab, user_name=user_name)
         enhanced = enhance_text(polished or raw_text, self._store.config, vocab)
-        enhanced = self._dict.apply_custom_casing(enhanced, vocab)
+        enhanced = self._dict.apply_custom_casing(enhanced, vocab, user_name=user_name)
         return {"polished": polished, "enhanced": enhanced}
 
     def enhance_only(self, text: str) -> dict[str, str]:
         vocab = self._store.vocab_terms()
+        user_name = str(self._store.get("user_name", "")).strip()
         enhanced = enhance_text(text, self._store.config, vocab)
-        enhanced = self._dict.apply_custom_casing(enhanced, vocab)
+        enhanced = self._dict.apply_custom_casing(enhanced, vocab, user_name=user_name)
         return {"enhanced": enhanced}
 
     def set_hotkey_paused(self, paused: bool) -> bool:
@@ -939,8 +941,9 @@ class ClangoBridge:
     # Dictionary & Words
     def format_mode(self, raw_text: str, mode: str, recipient: str = "") -> dict[str, str]:
         vocab = self._store.vocab_terms()
+        user_name = str(self._store.get("user_name", "")).strip()
         out = format_writing_mode(raw_text, mode, self._store.config, vocab, recipient=recipient)
-        out = self._dict.apply_custom_casing(out, vocab)
+        out = self._dict.apply_custom_casing(out, vocab, user_name=user_name)
         return {"text": out}
 
     def dict_check(self, word: str) -> dict[str, Any]:
