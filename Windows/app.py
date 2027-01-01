@@ -183,6 +183,13 @@ class ClangoBridge:
                 },
             )
         )
+        # Pre-warm Clango Intelligence Model asynchronously for instant first dictation
+        try:
+            from local_speech import get_speech_agent
+
+            get_speech_agent().prewarm_async(str(self._store.get("language", "en") or "en"))
+        except Exception:
+            pass
 
     def _attach_window(self, win: webview.Window) -> None:
         self._window = win
@@ -892,9 +899,9 @@ class ClangoBridge:
                 )
                 self._emit(
                     "speech_pack_progress",
-                    {"progress": 1.0, "message": "Clango Speech Agent is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
+                    {"progress": 1.0, "message": "Clango Intelligence Model is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
                 )
-                self._emit("toast", {"msg": "Clango Speech Agent ready offline"})
+                self._emit("toast", {"msg": "Clango Intelligence Model ready offline"})
             except Exception as exc:
                 self._emit(
                     "speech_pack_progress",

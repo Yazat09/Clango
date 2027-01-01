@@ -1,4 +1,4 @@
-"""Clango Speech Agent — fast, private, offline CPU speech recognition engine.
+"""Clango Intelligence Model — fast, private, offline CPU speech recognition engine.
 
 Runs 100% locally with zero API keys and zero rate limits. Language packs download once
 on demand into %APPDATA%\\Clango\\models (with SHA-256 verification) and run purely on CPU.
@@ -69,7 +69,7 @@ _LANG_TO_PACK = {
 
 
 class SpeechAgentError(RuntimeError):
-    """User-friendly error raised by Clango Speech Agent."""
+    """User-friendly error raised by Clango Intelligence Model."""
 
 
 def get_models_dir() -> Path:
@@ -177,10 +177,10 @@ class ClangoSpeechAgent:
             return self._native_mod
         bin_path = _find_native_binary()
         if not bin_path:
-            raise SpeechAgentError("Clango Speech Agent native runtime is missing in this build.")
+            raise SpeechAgentError("Clango Intelligence Model runtime is missing in this build.")
         spec = importlib.util.spec_from_file_location("_native", str(bin_path))
         if spec is None or spec.loader is None:
-            raise SpeechAgentError("Could not initialize Clango Speech Agent runtime.")
+            raise SpeechAgentError("Could not initialize Clango Intelligence Model runtime.")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         self._native_mod = mod
@@ -201,7 +201,7 @@ class ClangoSpeechAgent:
         tmp_out = dest.with_suffix(".tmp")
         try:
             if on_progress:
-                on_progress(0.02, f"Downloading Clango Speech Agent ({info['label']})...")
+                on_progress(0.02, f"Downloading Clango Intelligence Model ({info['label']})...")
             with requests.get(info["url"], stream=True, timeout=60, verify=_VERIFY_SSL) as resp:
                 resp.raise_for_status()
                 total = int(resp.headers.get("content-length") or info["size"] or 1)
@@ -233,7 +233,7 @@ class ClangoSpeechAgent:
             tmp_out.replace(dest)
             self._progress[key] = 1.0
             if on_progress:
-                on_progress(1.0, "Clango Speech Agent ready offline.")
+                on_progress(1.0, "Clango Intelligence Model ready offline.")
             return dest
         except Exception as exc:
             if isinstance(exc, SpeechAgentError):
@@ -255,7 +255,7 @@ class ClangoSpeechAgent:
     ) -> str:
         key = _resolve_pack_key(language)
         if not self.is_runtime_available():
-            raise SpeechAgentError("Clango Speech Agent runtime is not available on this build.")
+            raise SpeechAgentError("Clango Intelligence Model runtime is not available on this build.")
         self._download_pack_file("vad", on_progress=on_progress)
         self._download_pack_file(key, on_progress=on_progress)
         return key
@@ -271,6 +271,21 @@ class ClangoSpeechAgent:
         model = mod.NativeModel(asr_bytes, vad_bytes, threads)
         self._loaded_models[pack_key] = model
         return model
+
+    def prewarm_async(self, language: str = "en") -> None:
+        """Load the cached model pack in the background at launch for instant first dictation."""
+        pack_key = _resolve_pack_key(language)
+        if not self.is_runtime_available() or not self.is_pack_downloaded(pack_key):
+            return
+
+        def _warm() -> None:
+            try:
+                with self._lock:
+                    self._get_model(pack_key)
+            except Exception:
+                pass
+
+        threading.Thread(target=_warm, daemon=True).start()
 
     def transcribe_wav(
         self,

@@ -262,13 +262,13 @@ def transcribe_audio(
         except SpeechAgentError as exc:
             raise ProviderError(str(exc)) from exc
 
-    # Direct offline mode OR Auto mode with no API key -> Clango Speech Agent (zero rate limits!)
+    # Direct offline mode OR Auto mode with no API key -> Clango Intelligence Model (zero rate limits!)
     if speech_engine == "local":
         return _run_local_agent()
     if provider in ("groq", "openai") and not api_key:
         if speech_engine == "auto":
             return _run_local_agent()
-        raise ProviderError("No API key configured. Switch Speech Engine to Clango Speech Agent (Offline) or add an API key in Settings -> Providers.")
+        raise ProviderError("No API key configured. Switch Speech Engine to Clango Intelligence Model (Offline) or add an API key in Settings -> Providers.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
     # because Whisper can echo them into short recordings!
@@ -286,7 +286,7 @@ def transcribe_audio(
                 models_to_try.append(alt)
     models_to_try = _order_by_cooldown(models_to_try)
 
-    # If every Whisper model is actively cooling down from a 429, switch straight to Clango Speech Agent (Offline) in Auto mode.
+    # If every Whisper model is actively cooling down from a 429, switch straight to Clango Intelligence Model in Auto mode.
     if models_to_try and all(_cooldown_remaining(m) > 0 for m in models_to_try):
         if speech_engine == "auto":
             return _run_local_agent()
@@ -344,7 +344,7 @@ def transcribe_audio(
                 last_err = ProviderError(_friendly_http_error(exc, base_url))
                 break
     if last_err:
-        # In Auto mode, seamlessly fall back to Clango Speech Agent (Offline) on 429 or network error!
+        # In Auto mode, seamlessly fall back to Clango Intelligence Model on 429 or network error!
         if speech_engine == "auto":
             try:
                 return _run_local_agent()
@@ -485,8 +485,121 @@ def apply_spoken_punctuation(text: str) -> str:
     return s.strip()
 
 
+_REORDER_VERBS = frozenset({
+    "send", "schedule", "book", "buy", "bring", "call", "email", "write", "finish",
+    "submit", "review", "check", "update", "create", "build", "fix", "prepare",
+    "share", "meet", "start", "stop", "open", "close", "make", "need", "want",
+    "plan", "move", "cancel", "confirm", "order", "clean", "test", "push",
+})
+_REORDER_TIME_WORDS = frozenset({
+    "today", "tomorrow", "tonight", "yesterday", "monday", "tuesday", "wednesday",
+    "thursday", "friday", "saturday", "sunday", "morning", "afternoon", "evening",
+    "night", "am", "pm", "noon", "midnight", "later", "soon", "now", "week",
+})
+_REORDER_PRONOUNS = frozenset({"i", "we", "you", "he", "she", "they"})
+_REORDER_PREPS = frozenset({"to", "for", "at", "on", "by", "with", "from", "about", "in", "of"})
+
+
+def _reconstruct_scrambled_sentence(text: str) -> str:
+    """Offline Clango Intelligence reorderer for jumbled/fragmented short dictations."""
+    raw = (text or "").strip()
+    if not raw or "\n" in raw or any(ch in raw for ch in ".!?,;:"):
+        return raw
+    words = raw.split()
+    if len(words) < 4 or len(words) > 12:
+        return raw
+    lows = [w.lower() for w in words]
+
+    has_trailing_prep = lows[-1] in _REORDER_PREPS
+    verb_idx = next((i for i, w in enumerate(lows) if w in _REORDER_VERBS), -1)
+    pron_idx = next((i for i, w in enumerate(lows) if w in _REORDER_PRONOUNS), -1)
+
+    looks_scrambled = (
+        has_trailing_prep
+        or (pron_idx >= len(words) - 2 and pron_idx > 1)
+        or (verb_idx >= 2 and pron_idx == -1 and lows[0] not in ("please", "just", "also", "always", "never", "let's", "lets", "don't", "dont"))
+    )
+    if not looks_scrambled:
+        return raw
+
+    please = False
+    pool: list[str] = []
+    for w in words:
+        if w.lower() == "please":
+            please = True
+        else:
+            pool.append(w)
+
+    subject = ""
+    if pron_idx != -1:
+        for i, w in enumerate(pool):
+            if w.lower() in _REORDER_PRONOUNS:
+                subject = "I" if w.lower() == "i" else w.lower()
+                pool.pop(i)
+                break
+
+    verbs: list[str] = []
+    preps: list[str] = []
+    times: list[str] = []
+    rest: list[str] = []
+
+    i = 0
+    while i < len(pool):
+        w = pool[i]
+        lw = w.lower()
+        if (lw.isdigit() or lw in ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")) and i + 1 < len(pool) and pool[i + 1].lower() in ("am", "pm"):
+            times.append(f"{w} {pool[i + 1].upper()}")
+            i += 2
+            continue
+        if lw in _REORDER_VERBS and not verbs:
+            verbs.append(lw)
+        elif lw in _REORDER_PREPS:
+            preps.append(lw)
+        elif lw in _REORDER_TIME_WORDS:
+            times.append(lw)
+        else:
+            rest.append(w)
+        i += 1
+
+    if not verbs:
+        return raw
+
+    if len(rest) >= 1 and rest[0].lower() in _REORDER_VERBS and verbs[0] in ("need", "want", "plan", "try", "going"):
+        verbs.append("to")
+        verbs.append(rest.pop(0).lower())
+
+    out: list[str] = []
+    if please:
+        out.append("please")
+    if subject:
+        out.append(subject)
+    out.extend(verbs)
+
+    if len(rest) == 2 and "to" in preps:
+        out.extend([rest[0], "to", rest[1]])
+    elif len(rest) == 2 and verbs[0] in ("buy", "bring", "need", "want", "order") and "and" not in [r.lower() for r in rest]:
+        out.extend([rest[0], "and", rest[1]])
+    elif rest:
+        out.extend(rest)
+        if preps and times and not any(p in out for p in preps):
+            out.append(preps[0])
+
+    if times:
+        if any(re.search(r"\b(am|pm)\b", t, re.IGNORECASE) for t in times) and "at" not in [x.lower() for x in out]:
+            day_parts = [t for t in times if not re.search(r"\b(am|pm)\b", t, re.IGNORECASE)]
+            clock_parts = [t for t in times if re.search(r"\b(am|pm)\b", t, re.IGNORECASE)]
+            out.extend(day_parts)
+            out.append("at")
+            out.extend(clock_parts)
+        else:
+            out.extend(times)
+
+    return " ".join(out).strip() or raw
+
+
 def local_cleanup_fallback(raw_text: str) -> str:
-    """Wispr Flow-inspired local polish: spoken punctuation, self-corrections, fillers, structure."""
+    """Clango Intelligence local polish: spoken punctuation, scramble reconstruction,
+    self-corrections, fillers, grammar, and structured formatting (0 ms, 100% offline)."""
     text = (raw_text or "").strip()
     if not text:
         return ""
@@ -494,9 +607,10 @@ def local_cleanup_fallback(raw_text: str) -> str:
     # 0. Apply explicit spoken punctuation marks first
     text = apply_spoken_punctuation(text)
 
-    # 1. Remove hesitation fillers first so correction triggers sit cleanly
+    # 1. Remove hesitation fillers & stuttered duplicate words ("the the", "I I")
     text = re.sub(r"\b(um+|uh+|er+|ah+|hmm+)\b[,\s]*", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(you know|basically|literally|sort of|kind of)\b[,\s]*", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(the|a|an|i|we|you|to|and|is|are|was|my|our|in|on|at)\s+\1\b", r"\1", text, flags=re.IGNORECASE)
     # Remove filler 'like' only when surrounded by pauses/commas or after pronouns/auxiliaries
     text = re.sub(r"(?:,\s*|\s+)\blike\b(?:,\s*|\s+)(?=(?:send|buy|bring|meet|go|make|do|the|a|an|my|this|that|to|for|we|i)\b)", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"[ \t]{2,}", " ", text).strip(" ,")
@@ -511,8 +625,37 @@ def local_cleanup_fallback(raw_text: str) -> str:
     if not text:
         return ""
 
-    # 3. Clean standalone 'i', contractions, common speech/spelling typos, and times
+    # 2b. Offline scrambled-word reconstruction (skip when explicit structured cues are present)
+    has_struct_cue = bool(re.search(
+        r"\b(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|number one|point one|step one|bullet|subject|body)\b",
+        text,
+        re.IGNORECASE,
+    ))
+    if not has_struct_cue:
+        text = _reconstruct_scrambled_sentence(text)
+
+    # 2c. Spoken structured bullet cues ("bullet X bullet Y") & "subject ... body ..."
+    if len(re.findall(r"\bbullet\b", text, re.IGNORECASE)) >= 2:
+        parts = [p.strip(" ,.") for p in re.split(r"\bbullet(?:\s+point)?\b[:\s]*", text, flags=re.IGNORECASE)]
+        hdr = parts[0]
+        items = [p for p in parts[1:] if p]
+        if items:
+            lines = [f"- {it[0].upper() + it[1:]}" for it in items]
+            return ((hdr[0].upper() + hdr[1:].rstrip(":") + ":\n") if hdr else "") + "\n".join(lines)
+
+    sm = re.match(r"^subject[:\s]+(.+?)\s+(?:body|message)[:\s]+(.+)$", text, re.IGNORECASE)
+    if sm:
+        subj = sm.group(1).strip(" ,.")
+        body = sm.group(2).strip()
+        subj = subj[0].upper() + subj[1:]
+        body = body[0].upper() + body[1:]
+        if body[-1] not in ".!?":
+            body += "."
+        return f"Subject: {subj}\n\n{body}"
+
+    # 3. Clean standalone 'i', a/an agreement, contractions, common speech/spelling typos, and times
     text = re.sub(r"\bi\b", "I", text)
+    text = re.sub(r"\ba\s+(?=(?:email|apple|hour|update|idea|issue|item|option|answer|event|order|example|important|urgent|extra)\b)", "an ", text, flags=re.IGNORECASE)
     grammar_fixes = [
         (r"\bdont\b", "don't"),
         (r"\bdidnt\b", "didn't"),
@@ -531,6 +674,8 @@ def local_cleanup_fallback(raw_text: str) -> str:
         (r"\bhadnt\b", "hadn't"),
         (r"\bim\b", "I'm"),
         (r"\bive\b", "I've"),
+        (r"\bweve\b", "we've"),
+        (r"\byouve\b", "you've"),
         (r"\byoure\b", "you're"),
         (r"\btheyre\b", "they're"),
         (r"\blets\b", "let's"),

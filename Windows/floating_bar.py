@@ -16,6 +16,7 @@ from theme import get_icon_png_path, get_pil_font_path
 from win_integration import make_window_non_focusable
 
 THEME_ACCENTS: dict[str, tuple[str, str, str]] = {
+    "frost": ("#7C4DFF", "#A78BFA", "#26184D"),
     "emerald": ("#10B981", "#34D399", "#0E352D"),
     "ocean": ("#0EA5E9", "#38BDF8", "#0D2B42"),
     "violet": ("#8B5CF6", "#A78BFA", "#231742"),
@@ -23,6 +24,7 @@ THEME_ACCENTS: dict[str, tuple[str, str, str]] = {
     "rose": ("#F43F5E", "#FB7185", "#3B1320"),
     "mono": ("#CBD5E1", "#F8FAFC", "#272F38"),
     "light": ("#059669", "#10B981", "#0C322A"),
+    "custom": ("#7C4DFF", "#A78BFA", "#26184D"),
 }
 
 

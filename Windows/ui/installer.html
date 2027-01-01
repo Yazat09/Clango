@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Setup - Clango v1.1.0</title>
+<title>Setup - Clango v1.2.0</title>
 <style>
   :root {
     --side-bg: #081214;
@@ -138,7 +138,7 @@
       <img src="../../assets/clango.png" alt="Clango" />
       <div>
         <div class="side-title">Clango</div>
-        <div class="side-ver">Setup v1.1.0</div>
+        <div class="side-ver">Setup v1.2.0</div>
       </div>
     </div>
     <div class="steps" id="step-nav"></div>
@@ -158,7 +158,7 @@
 
 <script>
 const api = () => window.pywebview && window.pywebview.api;
-const STEP_NAMES = ['Welcome', 'Location & Icons', 'Groq API Key', 'Function Keys', 'Installing', 'Finish'];
+const STEP_NAMES = ['Welcome', 'Location & Icons', 'Intelligence Model', 'Function Keys', 'Installing', 'Finish'];
 let step = 0;
 let recording = null;
 let captured = [];
@@ -260,12 +260,12 @@ function render() {
   if (step === 0) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Welcome to the Clango v1.1.0 Setup Wizard</h1>
+        <h1>Welcome to the Clango v1.2.0 Setup Wizard</h1>
         <p>This wizard will install Clango Voice Dictation on your computer.</p>
       </div>
       <div class="box">
         <p style="font-size:12.5px;color:var(--sec);line-height:1.55;">
-          Clango is a standalone Windows desktop voice dictation app by <b>Yajat Bhavsar</b> — featuring AI grammar polish, scrambled-word reconstruction, flowcharts/tables/pie charts, a complete English dictionary A to Z, and an Indian names dictionary from A to Z.
+          Clango is a standalone Windows desktop voice dictation app by <b>Yajat Bhavsar</b> — powered by the built-in <b>Clango Intelligence Model</b> (100% offline, zero API key, zero rate limits), Spatial Glass UI with a Custom Theme Color Maker, scrambled-word reconstruction, structured formatting, flowcharts/tables/pie charts, a complete English dictionary A to Z, and an Indian names dictionary from A to Z.
         </p>
       </div>
       <div class="box">
@@ -298,33 +298,42 @@ function render() {
   } else if (step === 2) {
     c.innerHTML = `
       <div class="page-head">
-        <h1>Groq API Key Configuration</h1>
-        <p>Bring your own key — nothing is hardcoded or pre-filled. You can also skip and use Clango Speech Agent (Offline) with zero API key.</p>
+        <h1>Clango Intelligence Model</h1>
+        <p>Offline-first by default — no API key required. Cloud AI is strictly optional.</p>
       </div>
-      <div class="box">
-        <div class="row-between" style="margin-bottom:6px;">
-          <label class="fl" style="margin:0;">Groq API Key (blank by default)</label>
-          <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Groq API Key ↗</button>
-        </div>
-        <div class="row">
-          <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Paste your gsk_... key here" autocomplete="off" spellcheck="false" />
-          <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
-          <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
-          <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
-          <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
-          <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
+      <div class="box" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10);">
+        <div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:4px;">✓ Built-in Clango Intelligence Model (Default)</div>
+        <div style="font-size:12px;color:var(--sec);line-height:1.5;">
+          Private on-device speech recognition, scrambled-word reconstruction, punctuation, grammar fixes, and structured lists. <b>Zero API key · Zero 429 rate limits · Works offline.</b>
         </div>
       </div>
-      <div class="box">
-        <label class="fl">Whisper Speech Model</label>
-        <select id="inp-wmodel">
-          <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fastest + Accurate)</option>
-          <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Highest Accuracy)</option>
-        </select>
-      </div>`;
+      <details class="box" style="cursor:pointer;">
+        <summary style="font-size:12.5px;font-weight:700;color:var(--sec);">Optional: Add a Cloud AI Key (Groq) ▾</summary>
+        <div style="margin-top:10px;">
+          <div class="row-between" style="margin-bottom:6px;">
+            <label class="fl" style="margin:0;">Optional Groq API Key (blank by default)</label>
+            <button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent-bright);" type="button" onclick="api().open_url('https://console.groq.com/keys')">Get Groq API Key ↗</button>
+          </div>
+          <div class="row">
+            <input type="text" id="inp-key" class="mono" style="flex:1;" value="${esc(D.api_key)}" placeholder="Optional — leave blank for 100% offline mode" autocomplete="off" spellcheck="false" />
+            <button class="btn btn-sm btn-primary" type="button" onclick="pasteKey()">Paste</button>
+            <button class="btn btn-sm" type="button" onclick="copyKey()">Copy</button>
+            <button class="btn btn-sm" type="button" onclick="cutKey()">Cut</button>
+            <button class="btn btn-sm" type="button" onclick="toggleKey(this)">Hide</button>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-sm" type="button" onclick="testKey()">Test Key</button>
+            <span id="test-msg" style="font-size:11.5px;color:var(--sec);"></span>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="fl">Optional Cloud Speech Model</label>
+            <select id="inp-wmodel">
+              <option value="whisper-large-v3-turbo" ${D.transcription_model==='whisper-large-v3-turbo'?'selected':''}>whisper-large-v3-turbo (Fastest + Accurate)</option>
+              <option value="whisper-large-v3" ${D.transcription_model==='whisper-large-v3'?'selected':''}>whisper-large-v3 (Highest Accuracy)</option>
+            </select>
+          </div>
+        </div>
+      </details>`;
   } else if (step === 3) {
     c.innerHTML = `
       <div class="page-head">
@@ -353,14 +362,14 @@ function render() {
       <div class="box">
         <div id="inst-status" style="font-size:12.5px;font-weight:600;">Extracting files...</div>
         <div class="prog-track"><div class="prog-fill" id="inst-fill"></div></div>
-        <div class="log-box" id="inst-log">Starting Clango v1.1.0 installation...\n</div>
+        <div class="log-box" id="inst-log">Starting Clango v1.2.0 installation...\n</div>
       </div>`;
   } else {
     const ok = installResult?.ok;
     c.innerHTML = `
       <div class="page-head">
         <h1>${ok ? 'Completing the Clango Setup Wizard' : 'Installation Failed'}</h1>
-        <p>${ok ? 'Setup has finished installing Clango v1.1.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
+        <p>${ok ? 'Setup has finished installing Clango v1.2.0 on your computer.' : esc(installResult?.error || 'Unknown error')}</p>
       </div>
       ${ok ? `
       <div class="box" style="font-size:12.5px;line-height:1.7;color:var(--sec);">
@@ -370,7 +379,7 @@ function render() {
         <div><b style="color:var(--text);">Uninstaller:</b> ${installResult.uninstall_ok ? '✓ Registered in Windows Installed apps' : '— Skipped'}</div>
         <div><b style="color:var(--text);">Hold shortcut:</b> <span class="mono">${esc(D.shortcuts.shortcut_hold)}</span></div>
       </div>
-      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.1.0 now</b></label>` :
+      <label class="chk"><input type="checkbox" id="inp-launch" ${D.launch_after?'checked':''} /> <b>Launch Clango v1.2.0 now</b></label>` :
       `<div class="log-box">${esc((installResult?.log || []).join('\n'))}</div>`}`;
   }
 }

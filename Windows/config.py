@@ -38,17 +38,17 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "user_name": "",
     "setup_completed": False,
-    # Provider settings (zero hardcoded keys)
-    "provider": "groq",  # groq | openai | custom
-    "speech_engine": "auto",  # auto (Cloud + Clango Speech Agent fallback) | local (Offline only) | cloud (API only)
+    # Offline-first Clango Intelligence Model (optional cloud API keys tucked away)
+    "provider": "groq",  # groq | openai | custom (optional)
+    "speech_engine": "local",  # local (Clango Intelligence Model - default) | auto | cloud
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "llm",  # llm | builtin (runs on EVERY PC with zero extra downloads/GPU)
+    "cleanup_engine": "builtin",  # builtin (Clango Intelligence Text Engine - default) | llm (optional cloud)
     "request_timeout_sec": 30,
     "enable_cleanup": True,
     # Shortcuts
@@ -96,7 +96,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "cleanup_prompt": DEFAULT_CLEANUP_PROMPT,
     "edit_prompt": DEFAULT_EDIT_PROMPT,
     # Advanced & Glass UI
-    "theme": "emerald",  # emerald | ocean | violet | amber | rose | mono | light
+    "theme": "frost",  # frost | emerald | ocean | violet | amber | rose | mono | light | custom
+    "custom_theme": {
+        "accent": "#7C4DFF",
+        "fallback": "#F7F4FF",
+        "ink": "#19181B",
+        "mode": "light",
+    },
     "glass_ui_enabled": True,
     "glass_opacity": 0.94,
     "language": "en",

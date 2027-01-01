@@ -813,6 +813,171 @@
     backdrop-filter: blur(14px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
+
+  /* === EXACT USER GLASSMORPHISM RECIPE (Spatial Frost Default & Custom Color Maker) === */
+  body[data-theme="frost"], body[data-theme="custom"] {
+    --glass-fallback: #f7f4ff;
+    --glass-tint: rgba(255, 255, 255, .6);
+    --glass-ink: #19181b;
+    --glass-blur: 24px;
+    --glass-saturate: 180%;
+    --glass-border: rgba(255, 255, 255, .7);
+    --glass-highlight: rgba(255, 255, 255, .9);
+    --glass-shadow:
+      0 0 0 1px rgba(25, 24, 27, .08),
+      0 1px 2px rgba(25, 24, 27, .06),
+      0 24px 48px -16px rgba(124, 77, 255, .28);
+    --bg-deep: #f4f0ff;
+    --glass-bg: var(--glass-fallback);
+    --glass-bg-strong: rgba(255, 255, 255, .86);
+    --glass-bg-soft: rgba(255, 255, 255, .52);
+    --glass-bg-hover: rgba(124, 77, 255, .10);
+    --text: var(--glass-ink);
+    --text-sec: #4b4757;
+    --text-muted: #6e687f;
+    --accent: #7c4dff;
+    --accent-bright: #5e35e8;
+    --accent-glow: rgba(124, 77, 255, .28);
+    --accent-tint: rgba(124, 77, 255, .13);
+    --accent-border: rgba(124, 77, 255, .36);
+  }
+  body[data-theme="frost"] .glass, body[data-theme="custom"] .glass {
+    background: var(--glass-fallback);
+    color: var(--glass-ink);
+    border: 1px solid rgba(25, 24, 27, .08);
+    border-radius: 24px;
+    box-shadow: var(--glass-shadow);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    body[data-theme="frost"] .glass, body[data-theme="custom"] .glass {
+      background: var(--glass-tint);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      border-color: var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    }
+  }
+  body[data-theme="frost"] .ambient, body[data-theme="custom"] .ambient {
+    background: radial-gradient(circle at 18% 12%, #e9dfff 0%, #f7f4ff 52%, #eef3ff 100%);
+  }
+  body[data-theme="frost"] .orb-1, body[data-theme="custom"] .orb-1 { background: #7c4dff; opacity: 0.20; }
+  body[data-theme="frost"] .orb-2, body[data-theme="custom"] .orb-2 { background: #a78bfa; opacity: 0.24; }
+  body[data-theme="frost"] .orb-3, body[data-theme="custom"] .orb-3 { background: #60a5fa; opacity: 0.16; }
+  body[data-theme="frost"] .ambient::before, body[data-theme="custom"] .ambient::before {
+    background-image:
+      linear-gradient(rgba(25,24,27,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(25,24,27,0.035) 1px, transparent 1px);
+  }
+  body[data-theme="frost"] .header, body[data-theme="custom"] .header {
+    background: var(--glass-tint);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  }
+  body[data-theme="frost"] .glass-emerald, body[data-theme="custom"] .glass-emerald {
+    border-color: var(--accent-border);
+  }
+  body[data-theme="frost"] .nav-pills, body[data-theme="custom"] .nav-pills {
+    background: rgba(255, 255, 255, .45);
+    border-color: rgba(25, 24, 27, .08);
+  }
+  body[data-theme="frost"] .nav-tab.active, body[data-theme="frost"] .sub-tab.active,
+  body[data-theme="custom"] .nav-tab.active, body[data-theme="custom"] .sub-tab.active {
+    color: var(--accent-bright);
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+  }
+  body[data-theme="frost"] .btn-primary, body[data-theme="custom"] .btn-primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: rgba(255,255,255,0.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 10px 26px -6px var(--accent-glow);
+  }
+  body[data-theme="frost"] .btn-emerald, body[data-theme="custom"] .btn-emerald {
+    color: var(--accent-bright);
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+  }
+  body[data-theme="frost"] .btn, body[data-theme="custom"] .btn {
+    color: var(--glass-ink);
+    background: rgba(255, 255, 255, .58);
+    border-color: rgba(25, 24, 27, .10);
+  }
+  body[data-theme="frost"] .btn-primary, body[data-theme="custom"] .btn-primary { color: #FFFFFF; }
+  body[data-theme="frost"] input, body[data-theme="frost"] select, body[data-theme="frost"] textarea,
+  body[data-theme="custom"] input, body[data-theme="custom"] select, body[data-theme="custom"] textarea {
+    background: rgba(255, 255, 255, .74);
+    color: var(--glass-ink);
+    border-color: rgba(25, 24, 27, .12);
+  }
+  body[data-theme="frost"] .keycap, body[data-theme="custom"] .keycap {
+    background: rgba(255, 255, 255, .86);
+    color: var(--glass-ink);
+    border-color: rgba(25, 24, 27, .12);
+    border-bottom-color: rgba(25, 24, 27, .26);
+  }
+  body[data-theme="frost"] .keycap-accent, body[data-theme="custom"] .keycap-accent {
+    background: var(--accent-tint);
+    color: var(--accent-bright);
+    border-color: var(--accent-border);
+  }
+  body[data-theme="frost"] h1.hero-title, body[data-theme="custom"] h1.hero-title {
+    background: linear-gradient(135deg, var(--glass-ink) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  body[data-theme="frost"] .chip-emerald, body[data-theme="custom"] .chip-emerald {
+    color: var(--accent-bright);
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+  }
+  body[data-theme="frost"] .sticky-bar, body[data-theme="custom"] .sticky-bar {
+    background: rgba(255, 255, 255, .78);
+    border-color: rgba(25, 24, 27, .10);
+  }
+  body[data-theme="frost"] .wizard-card, body[data-theme="custom"] .wizard-card {
+    background: var(--glass-fallback);
+    color: var(--glass-ink);
+  }
+  body[data-theme="frost"] .wizard-footer, body[data-theme="custom"] .wizard-footer {
+    background: rgba(255, 255, 255, .65);
+  }
+  body[data-theme="frost"] .toast, body[data-theme="custom"] .toast {
+    background: rgba(25, 24, 27, .92);
+    color: #FFFFFF;
+  }
+  body[data-theme="frost"] .glass-soft, body[data-theme="custom"] .glass-soft {
+    background: rgba(255, 255, 255, .52);
+    border-color: rgba(25, 24, 27, .08);
+  }
+  body[data-theme="frost"] .theme-popover, body[data-theme="custom"] .theme-popover {
+    background: rgba(255, 255, 255, .92);
+    border-color: rgba(25, 24, 27, .10);
+    box-shadow: var(--glass-shadow);
+  }
+  body[data-theme="frost"] .theme-btn, body[data-theme="custom"] .theme-btn {
+    background: rgba(255, 255, 255, .64);
+    border-color: rgba(25, 24, 27, .10);
+    color: var(--glass-ink);
+  }
+  body[data-theme="frost"] select option, body[data-theme="custom"] select option {
+    background: #FFFFFF;
+    color: #19181B;
+  }
+  details.opt-cloud summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sec);
+    padding: 4px 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.opt-cloud summary::-webkit-details-marker { display: none; }
+  .color-maker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .color-field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 650; color: var(--text-sec); }
+  .color-field input[type="color"] { width: 100%; height: 36px; border-radius: 10px; border: 1px solid var(--glass-border); background: transparent; cursor: pointer; padding: 2px; }
 </style>
 </head>
 <body>
@@ -852,6 +1017,9 @@
         <div class="theme-popover" id="theme-popover">
           <div class="theme-popover-title">Choose Theme</div>
           <div id="theme-popover-list"></div>
+          <div style="border-top:1px solid var(--glass-border);margin:4px 0 2px;padding-top:4px;">
+            <button type="button" class="theme-option" onclick="openCustomColorMaker()">Custom Color Maker...</button>
+          </div>
         </div>
       </div>
       <div class="status-pill" id="header-status-pill">
@@ -866,7 +1034,7 @@
     <!-- HOME -->
     <section class="page active" id="page-home">
       <div class="banner" id="api-banner" style="display:none;">
-        <span><b>Clango Speech Agent (Offline) active.</b> Add a Groq/OpenAI key anytime for optional cloud mode.</span>
+        <span><b>Clango Intelligence Model (Offline) active.</b> Add an optional Groq/OpenAI key anytime in Settings.</span>
         <button class="btn btn-primary btn-sm" onclick="openWizard()">Setup Options</button>
       </div>
 
@@ -891,9 +1059,9 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
             <span class="chip chip-emerald" id="home-dict-chip">Dictionary: loading...</span>
-            <span class="chip chip-emerald" id="home-speech-chip">Speech Agent: Auto</span>
-            <span class="chip" id="home-mode-chip">Smart Polish: On</span>
-            <span class="chip" id="home-provider-chip">Provider: Groq</span>
+            <span class="chip chip-emerald" id="home-speech-chip">Clango Intelligence: Local</span>
+            <span class="chip" id="home-mode-chip">Intelligence Engine: Offline</span>
+            <span class="chip" id="home-provider-chip">Mode: Offline</span>
           </div>
         </div>
       </div>
@@ -1171,90 +1339,98 @@
         </div>
       </div>
 
-      <!-- PROVIDERS -->
+      <!-- PROVIDERS (Offline-first Clango Intelligence Model + Optional Cloud AI Key) -->
       <div class="settings-pane" id="spane-providers" style="display:none;">
         <div class="glass glass-emerald mb-2">
           <div class="row-between" style="flex-wrap:wrap;gap:10px;">
             <div>
-              <div class="section-label" style="margin-bottom:4px;">Clango Speech Agent (Built-in · Offline)</div>
-              <div style="font-size:12.5px;color:var(--text-sec);">Private on-device CPU speech engine — <b>zero API key, zero 429 rate limits, works 100% offline.</b></div>
+              <div class="section-label" style="margin-bottom:4px;">Clango Intelligence Model (Built-in · Default)</div>
+              <div style="font-size:12.5px;color:var(--text-sec);">Private on-device speech + scramble reconstruction + punctuation + structured formatting. <b>Zero API key, zero 429 rate limits, 100% offline.</b></div>
             </div>
             <span class="chip chip-emerald" id="sa-status-badge">Checking...</span>
           </div>
           <div class="grid-2 mt-2">
             <div>
-              <label class="field-label">Speech Recognition Mode</label>
+              <label class="field-label">Speech Recognition Engine</label>
               <select id="cfg-speech_engine">
-                <option value="auto">Auto — Cloud + Clango Speech Agent Offline Fallback (Recommended)</option>
-                <option value="local">Clango Speech Agent Only (100% Offline · Zero Limits)</option>
-                <option value="cloud">Cloud Provider Only (Groq / OpenAI)</option>
+                <option value="local">Clango Intelligence Model (Offline · Default · Zero Limits)</option>
+                <option value="auto">Auto — Optional Cloud + Offline Fallback</option>
+                <option value="cloud">Optional Cloud Provider Only</option>
               </select>
             </div>
-            <div style="display:flex;align-items:flex-end;gap:8px;">
-              <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Offline Pack (~32.5 MB)</button>
+            <div>
+              <label class="field-label">Text Polish &amp; Formatting Engine</label>
+              <select id="cfg-cleanup_engine">
+                <option value="builtin">Clango Intelligence Text Engine (Offline · Instant)</option>
+                <option value="llm">Optional Cloud AI Polish (Requires API Key)</option>
+              </select>
             </div>
+          </div>
+          <div class="row mt-2">
+            <button class="btn btn-primary btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Download Offline Pack (~32.6 MB)</button>
           </div>
           <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
             <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
             <div id="sa-prog-msg" style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">Preparing download...</div>
           </div>
         </div>
+
         <div class="glass">
-          <div class="section-label">Bring Your Own API Key (Zero Hardcoded Keys)</div>
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Provider Preset</label>
-              <select id="cfg-provider" onchange="applyProviderPreset('cfg')">
-                <option value="groq">Groq (Recommended — Fast Free Tier)</option>
-                <option value="openai">OpenAI (Whisper + GPT-4o-mini)</option>
-                <option value="custom">Custom OpenAI-Compatible URL</option>
-              </select>
+          <details class="opt-cloud">
+            <summary>
+              <span>Optional: Cloud AI Key (Groq / OpenAI / Custom)</span>
+              <span class="chip">Optional ▾</span>
+            </summary>
+            <div style="padding-top:12px;">
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">Provider Preset</label>
+                  <select id="cfg-provider" onchange="applyProviderPreset('cfg')">
+                    <option value="groq">Groq (Optional Cloud)</option>
+                    <option value="openai">OpenAI (Optional Cloud)</option>
+                    <option value="custom">Custom OpenAI-Compatible URL</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Request Timeout (seconds)</label>
+                  <input type="number" id="cfg-request_timeout_sec" min="5" max="120" />
+                </div>
+              </div>
+              <div class="mt-2">
+                <div class="row-between mb-1">
+                  <label class="field-label" style="margin:0;">Optional API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
+                  <button class="btn btn-emerald btn-sm" type="button" id="cfg-get-key-btn" onclick="openProviderKeyUrl('cfg')">Get Groq API Key ↗</button>
+                </div>
+                <div class="row" style="flex-wrap:wrap;">
+                  <input type="text" id="cfg-api_key" class="mono" style="flex:1;min-width:200px;" placeholder="Optional — paste key only if enabling Cloud mode" autocomplete="off" spellcheck="false" />
+                  <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('cfg-api_key')">Paste</button>
+                  <button class="btn btn-sm" type="button" onclick="copyFromInput('cfg-api_key')">Copy</button>
+                  <button class="btn btn-sm" type="button" onclick="cutFromInput('cfg-api_key')">Cut</button>
+                  <button class="btn btn-sm" type="button" onclick="togglePass('cfg-api_key', this)">Hide</button>
+                </div>
+              </div>
+              <div class="mt-2">
+                <label class="field-label">Base URL</label>
+                <input type="text" id="cfg-base_url" class="mono" />
+              </div>
+              <div class="grid-2 mt-2">
+                <div>
+                  <label class="field-label">Cloud Speech Model</label>
+                  <select id="cfg-transcription_model">
+                    <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (Fastest)</option>
+                    <option value="whisper-large-v3">whisper-large-v3 (High Accuracy)</option>
+                    <option value="whisper-1">whisper-1 (OpenAI)</option>
+                  </select>
+                </div>
+                <div><label class="field-label">Cloud Cleanup Model (auto-fallback)</label><input type="text" id="cfg-cleanup_model" class="mono" placeholder="llama-3.1-8b-instant" /></div>
+              </div>
+              <div class="setting-row mt-1"><div><div class="setting-title">Enable Smart Cleanup</div><div class="setting-desc">Resolve self-corrections, scrambled words, fillers, punctuation &amp; structured lists.</div></div><label class="toggle"><input type="checkbox" id="cfg-enable_cleanup" /><span class="toggle-slider"></span></label></div>
+              <div class="row mt-2">
+                <button class="btn btn-emerald" onclick="testProviderKey('cfg')">Test Key</button>
+                <span id="cfg-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
+              </div>
             </div>
-            <div>
-              <label class="field-label">Request Timeout (seconds)</label>
-              <input type="number" id="cfg-request_timeout_sec" min="5" max="120" />
-            </div>
-          </div>
-          <div class="mt-2">
-            <div class="row-between mb-1">
-              <label class="field-label" style="margin:0;">API Key (supports Ctrl+C / Ctrl+X / Ctrl+V + buttons)</label>
-              <button class="btn btn-emerald btn-sm" type="button" id="cfg-get-key-btn" onclick="openProviderKeyUrl('cfg')">Get Groq API Key ↗</button>
-            </div>
-            <div class="row" style="flex-wrap:wrap;">
-              <input type="text" id="cfg-api_key" class="mono" style="flex:1;min-width:200px;" placeholder="Paste your gsk_... or sk-... key here" autocomplete="off" spellcheck="false" />
-              <button class="btn btn-emerald btn-sm" type="button" onclick="pasteIntoInput('cfg-api_key')">Paste</button>
-              <button class="btn btn-sm" type="button" onclick="copyFromInput('cfg-api_key')">Copy</button>
-              <button class="btn btn-sm" type="button" onclick="cutFromInput('cfg-api_key')">Cut</button>
-              <button class="btn btn-sm" type="button" onclick="togglePass('cfg-api_key', this)">Hide</button>
-            </div>
-          </div>
-          <div class="mt-2">
-            <label class="field-label">Cleanup Engine (runs on EVERY computer)</label>
-            <select id="cfg-cleanup_engine">
-              <option value="llm">AI Smart Polish (Reconstructs Scrambled Words, Grammar &amp; Punctuation)</option>
-              <option value="builtin">Built-in Universal Engine (Offline — Runs on EVERY PC)</option>
-            </select>
-          </div>
-          <div class="mt-2">
-            <label class="field-label">Base URL</label>
-            <input type="text" id="cfg-base_url" class="mono" />
-          </div>
-          <div class="grid-2 mt-2">
-            <div>
-              <label class="field-label">Whisper Speech Model</label>
-              <select id="cfg-transcription_model">
-                <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (Fastest + Accurate)</option>
-                <option value="whisper-large-v3">whisper-large-v3 (Highest Accuracy)</option>
-                <option value="whisper-1">whisper-1 (OpenAI)</option>
-              </select>
-            </div>
-            <div><label class="field-label">Cleanup Model (auto-fallback on 404)</label><input type="text" id="cfg-cleanup_model" class="mono" placeholder="llama-3.1-8b-instant" /></div>
-          </div>
-          <div class="setting-row mt-1"><div><div class="setting-title">Enable Wispr Flow LLM Smart Cleanup</div><div class="setting-desc">Resolve self-corrections, remove fillers, add smart punctuation &amp; numbered lists.</div></div><label class="toggle"><input type="checkbox" id="cfg-enable_cleanup" /><span class="toggle-slider"></span></label></div>
-          <div class="row mt-2">
-            <button class="btn btn-emerald" onclick="testProviderKey('cfg')">Test Key</button>
-            <span id="cfg-test-msg" style="font-size:12.5px;color:var(--text-sec);"></span>
-          </div>
+          </details>
         </div>
       </div>
 
@@ -1287,6 +1463,20 @@
         <div class="glass mt-2">
           <div class="section-label">Theme Modes</div>
           <div class="theme-swatches mb-2" id="theme-swatches"></div>
+          <div class="glass-soft mb-2" id="custom-color-maker">
+            <div class="row-between">
+              <span class="section-label" style="margin:0;">Custom Theme Color Maker</span>
+              <div class="row" style="gap:6px;">
+                <button class="btn btn-sm" type="button" onclick="resetCustomTheme()">Reset</button>
+                <button class="btn btn-primary btn-sm" type="button" onclick="saveCustomTheme()">Apply &amp; Save</button>
+              </div>
+            </div>
+            <div class="color-maker-grid">
+              <label class="color-field">Accent Color<input type="color" id="cm-accent" value="#7C4DFF" oninput="previewCustomTheme()" /></label>
+              <label class="color-field">Glass Surface Color<input type="color" id="cm-fallback" value="#F7F4FF" oninput="previewCustomTheme()" /></label>
+              <label class="color-field">Text Ink Color<input type="color" id="cm-ink" value="#19181B" oninput="previewCustomTheme()" /></label>
+            </div>
+          </div>
           <div class="section-label mt-2">Glassmorphism &amp; System</div>
           <div class="setting-row"><div><div class="setting-title">Glass UI &amp; Acrylic backdrop</div><div class="setting-desc">Translucent Windows 10/11 Acrylic frosted glass behind Clango.</div></div><label class="toggle"><input type="checkbox" id="cfg-glass_ui_enabled" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Window glass opacity (<span id="opacity-lbl">95%</span>)</div></div><input type="range" id="cfg-glass_opacity" min="0.82" max="1.00" step="0.01" style="width:200px;" oninput="document.getElementById('opacity-lbl').textContent=Math.round(this.value*100)+'%';previewGlass(this.value)" /></div>
@@ -1297,7 +1487,7 @@
             <button class="btn" onclick="openFolder('config')">Open Config Folder</button>
             <button class="btn" onclick="openFolder('exports')">Open Exports Folder</button>
             <span style="flex:1;"></span>
-            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.1.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
+            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.2.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
           </div>
         </div>
       </div>
@@ -1442,6 +1632,7 @@ function renderHeroKeycaps() {
 }
 
 const THEME_LIST = [
+  { id: 'frost', label: 'Spatial Frost', color: '#7C4DFF' },
   { id: 'emerald', label: 'Emerald Glass', color: '#10B981' },
   { id: 'ocean', label: 'Ocean Blue', color: '#0EA5E9' },
   { id: 'violet', label: 'Royal Violet', color: '#8B5CF6' },
@@ -1449,11 +1640,89 @@ const THEME_LIST = [
   { id: 'rose', label: 'Rose Quartz', color: '#F43F5E' },
   { id: 'mono', label: 'Minimal Mono', color: '#CBD5E1' },
   { id: 'light', label: 'Light Frost', color: '#F8FAFC' },
+  { id: 'custom', label: 'Custom Theme', color: '#7C4DFF' },
 ];
 
+function _hexToRgb(hex) {
+  const h = String(hex || '#7C4DFF').replace('#', '').trim();
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+  const n = parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function applyCustomThemeVars(ct) {
+  const accent = (ct && ct.accent) || '#7C4DFF';
+  const fallback = (ct && ct.fallback) || '#F7F4FF';
+  const ink = (ct && ct.ink) || '#19181B';
+  const [ar, ag, ab] = _hexToRgb(accent);
+  const [fr, fg, fb] = _hexToRgb(fallback);
+  const [ir, ig, ib] = _hexToRgb(ink);
+  const root = document.body.style;
+  root.setProperty('--accent', accent);
+  root.setProperty('--accent-bright', accent);
+  root.setProperty('--accent-glow', `rgba(${ar}, ${ag}, ${ab}, .28)`);
+  root.setProperty('--accent-tint', `rgba(${ar}, ${ag}, ${ab}, .14)`);
+  root.setProperty('--accent-border', `rgba(${ar}, ${ag}, ${ab}, .40)`);
+  root.setProperty('--glass-fallback', fallback);
+  root.setProperty('--glass-tint', `rgba(${fr}, ${fg}, ${fb}, .60)`);
+  root.setProperty('--glass-ink', ink);
+  root.setProperty('--bg-deep', fallback);
+  root.setProperty('--text', ink);
+  root.setProperty('--glass-shadow', `0 0 0 1px rgba(${ir}, ${ig}, ${ib}, .08), 0 1px 2px rgba(${ir}, ${ig}, ${ib}, .06), 0 24px 48px -16px rgba(${ar}, ${ag}, ${ab}, .28)`);
+  const aEl = document.getElementById('cm-accent'); if (aEl) aEl.value = accent;
+  const fEl = document.getElementById('cm-fallback'); if (fEl) fEl.value = fallback;
+  const iEl = document.getElementById('cm-ink'); if (iEl) iEl.value = ink;
+}
+
+function clearCustomThemeVars() {
+  const root = document.body.style;
+  ['--accent','--accent-bright','--accent-glow','--accent-tint','--accent-border','--glass-fallback','--glass-tint','--glass-ink','--bg-deep','--text','--glass-shadow'].forEach(p => root.removeProperty(p));
+}
+
+function previewCustomTheme() {
+  const ct = {
+    accent: document.getElementById('cm-accent')?.value || '#7C4DFF',
+    fallback: document.getElementById('cm-fallback')?.value || '#F7F4FF',
+    ink: document.getElementById('cm-ink')?.value || '#19181B',
+  };
+  STATE.config.custom_theme = ct;
+  document.body.dataset.theme = 'custom';
+  applyCustomThemeVars(ct);
+}
+
+async function saveCustomTheme() {
+  previewCustomTheme();
+  STATE.config.theme = 'custom';
+  if (api()) {
+    await api().set_config_key('custom_theme', STATE.config.custom_theme);
+    await api().set_config_key('theme', 'custom');
+  }
+  applyTheme('custom', false);
+  toast('Custom theme saved!');
+}
+
+async function resetCustomTheme() {
+  clearCustomThemeVars();
+  STATE.config.custom_theme = { accent: '#7C4DFF', fallback: '#F7F4FF', ink: '#19181B' };
+  applyTheme('frost', true);
+}
+
+function openCustomColorMaker() {
+  const pop = document.getElementById('theme-popover');
+  if (pop) pop.classList.remove('open');
+  showTab('settings', 'advanced');
+  setTimeout(() => document.getElementById('custom-color-maker')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+}
+
 function applyTheme(themeId, persist = false) {
-  const id = THEME_LIST.some(t => t.id === themeId) ? themeId : 'emerald';
-  document.body.dataset.theme = id;
+  const id = THEME_LIST.some(t => t.id === themeId) ? themeId : 'frost';
+  if (id === 'custom') {
+    document.body.dataset.theme = 'custom';
+    applyCustomThemeVars(STATE.config.custom_theme || { accent: '#7C4DFF', fallback: '#F7F4FF', ink: '#19181B' });
+  } else {
+    clearCustomThemeVars();
+    document.body.dataset.theme = id;
+  }
   STATE.config.theme = id;
   const wrap = document.getElementById('theme-swatches');
   if (wrap) {
@@ -1508,12 +1777,12 @@ function cycleTheme() {
 
 function hydrateUI() {
   const c = STATE.config;
-  applyTheme(c.theme || 'emerald', false);
+  applyTheme(c.theme || 'frost', false);
   const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
-  const speechEngine = c.speech_engine || 'auto';
+  const speechEngine = c.speech_engine || 'local';
   document.getElementById('api-banner').style.display = (noKey && speechEngine === 'cloud') ? 'flex' : 'none';
-  document.getElementById('home-provider-chip').textContent = 'Provider: ' + (speechEngine === 'local' ? 'Offline' : (c.provider || 'groq').toUpperCase());
-  document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'builtin' ? 'Cleanup: Built-in (Every PC)' : (c.enable_cleanup ? 'Cleanup: AI Smart Polish' : 'Cleanup: Basic');
+  document.getElementById('home-provider-chip').textContent = speechEngine === 'local' ? 'Mode: 100% Offline' : ('Cloud: ' + (c.provider || 'groq').toUpperCase());
+  document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'llm' ? 'Text Polish: Cloud AI' : 'Clango Intelligence: On';
   updateSpeechAgentUI(STATE.speechAgent || {});
   document.getElementById('live-words-toggle').checked = !!c.live_words_preview;
   document.getElementById('said-box').value = c.last_dictation || '';
@@ -2427,16 +2696,16 @@ function updateSpeechAgentUI(st) {
   const badge = document.getElementById('sa-status-badge');
   const btn = document.getElementById('sa-download-btn');
   const chip = document.getElementById('home-speech-chip');
-  const mode = (STATE.config && STATE.config.speech_engine) || 'auto';
+  const mode = (STATE.config && STATE.config.speech_engine) || 'local';
   if (st && st.ready) {
     if (badge) badge.textContent = 'Ready Offline ✓';
     if (btn) btn.textContent = 'Pack Installed ✓';
-    if (chip) chip.textContent = mode === 'local' ? 'Speech Agent: Offline Only' : 'Speech Agent: Ready Offline';
+    if (chip) chip.textContent = mode === 'cloud' ? 'Cloud Speech Active' : 'Clango Intelligence: Ready ✓';
   } else if (st && st.runtime_available) {
-    const mb = st.size_mb || 32.5;
-    if (badge) badge.textContent = `Not Downloaded (~${mb} MB)`;
+    const mb = st.size_mb || 32.6;
+    if (badge) badge.textContent = `Download Pack (~${mb} MB)`;
     if (btn) btn.textContent = `Download Offline Pack (~${mb} MB)`;
-    if (chip) chip.textContent = mode === 'local' ? 'Speech Agent: Download Needed' : 'Speech Agent: Auto (Offline Backup)';
+    if (chip) chip.textContent = mode === 'local' ? 'Clango Intelligence: Get Pack' : 'Clango Intelligence: Standby';
   } else {
     if (badge) badge.textContent = 'Cloud Mode';
     if (chip) chip.textContent = 'Speech: Cloud';
@@ -2449,7 +2718,7 @@ async function downloadSpeechPack() {
   const msg = document.getElementById('sa-prog-msg');
   if (btn) btn.disabled = true;
   if (wrap) wrap.style.display = 'block';
-  if (msg) msg.textContent = 'Starting Clango Speech Agent pack download...';
+  if (msg) msg.textContent = 'Starting Clango Intelligence Model download...';
   const lang = document.getElementById('cfg-language')?.value || STATE.config.language || 'en';
   try { await api().download_speech_pack(lang); } catch (e) { if (btn) btn.disabled = false; }
 }
