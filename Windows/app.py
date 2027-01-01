@@ -184,11 +184,14 @@ class ClangoBridge:
                 },
             )
         )
-        # Pre-warm Clango Intelligence 1 asynchronously for responsive offline fallback
+        # Pre-warm bundled Whisper Small offline engine (Clango Intelligence 2) asynchronously
         try:
             from local_speech import get_speech_agent
 
-            get_speech_agent().prewarm_async(str(self._store.get("language", "en") or "en"))
+            get_speech_agent().prewarm_async(
+                str(self._store.get("language", "en") or "en"),
+                model_tier=str(self._store.get("offline_model_tier", "small") or "small"),
+            )
         except Exception:
             pass
 
@@ -925,33 +928,37 @@ class ClangoBridge:
         self._store.save_config()
         return True
 
-    # Clango Intelligence (Offline Speech Engine Packs 1 & 2)
+    # Clango Intelligence (Offline Whisper Packs 1, 2 & 2M)
     def get_speech_agent_status(self) -> dict[str, Any]:
         try:
             from local_speech import get_speech_agent
 
             lang = str(self._store.get("language", "en") or "en")
-            return get_speech_agent().get_status(lang)
+            tier = str(self._store.get("offline_model_tier", "small") or "small")
+            return get_speech_agent().get_status(lang, model_tier=tier)
         except Exception as exc:
-            return {"runtime_available": False, "ready": False, "downloading": False, "progress": 0.0, "size_mb": 32.5, "error": str(exc)}
+            return {"runtime_available": False, "ready": False, "downloading": False, "progress": 0.0, "size_mb": 181.3, "error": str(exc)}
 
-    def download_speech_pack(self, language: str = "") -> dict[str, Any]:
+    def download_speech_pack(self, selection: str = "") -> dict[str, Any]:
         from local_speech import get_speech_agent
 
-        target_lang = str(language or self._store.get("language", "en") or "en")
+        sel = str(selection or self._store.get("language", "en") or "en").strip().lower()
+        target_tier = "base" if sel == "base" else str(self._store.get("offline_model_tier", "small") or "small")
+        target_lang = "en" if sel == "base" else sel
         agent = get_speech_agent()
 
         def _bg() -> None:
             try:
                 agent.ensure_pack(
                     target_lang,
+                    model_tier=target_tier,
                     on_progress=lambda pct, msg: self._emit(
                         "speech_pack_progress", {"progress": pct, "message": msg, "done": False, "ok": True}
                     ),
                 )
                 self._emit(
                     "speech_pack_progress",
-                    {"progress": 1.0, "message": "Clango Intelligence is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
+                    {"progress": 1.0, "message": "Clango Intelligence is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang, model_tier=target_tier)},
                 )
                 self._emit("toast", {"msg": "Clango Intelligence ready offline"})
             except Exception as exc:

@@ -1,4 +1,4 @@
-name: Build Clango v1.3 macOS Release
+name: Build Clango v2.0 macOS Release
 
 on:
   push:
@@ -44,11 +44,10 @@ jobs:
           done
           iconutil -c icns build/Clango.iconset -o assets/clango.icns
 
-      - name: Stage offline speech runtime & bundled model pack
+      - name: Stage Whisper Small offline model (Clango Intelligence 2)
         run: |
-          mkdir -p build/speech_native build/speech_models
-          python -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.so')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
-          python -c "import gzip, hashlib, requests; from pathlib import Path; out = Path('build/speech_models'); out.mkdir(parents=True, exist_ok=True); packs = [('clango-vad.bin', 'https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/silero_vad.onnx.gz', '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13'), ('clango-en-pack.bin', 'https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz', '5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53')]; [None if (out/f).exists() and (out/f).stat().st_size > 100000 else (lambda b: (hashlib.sha256(b).hexdigest().lower()==s or (_ for _ in ()).throw(ValueError(f)), (out/f).write_bytes(gzip.decompress(b)), print('Bundled:', f)))(requests.get(u, timeout=120).content) for f,u,s in packs]"
+          mkdir -p build/speech_models
+          python -c "import hashlib, requests; from pathlib import Path; out = Path('build/speech_models/clango-whisper-small-en.bin'); expected = 'bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30'; url = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin'; out.parent.mkdir(parents=True, exist_ok=True); r = requests.get(url, stream=True, timeout=180); r.raise_for_status(); tmp = out.with_suffix('.tmp'); sha = hashlib.sha256(); f = tmp.open('wb'); [f.write(c) or sha.update(c) for c in r.iter_content(1048576) if c]; f.close(); assert sha.hexdigest().lower()==expected, 'SHA mismatch'; tmp.replace(out); print('Bundled:', out.name, out.stat().st_size)"
 
       - name: Build Clango.app with PyInstaller
         run: |
@@ -58,10 +57,13 @@ jobs:
             --add-data "Resources:Resources" \
             --add-data "assets:assets" \
             --add-data "Windows/ui:Windows/ui" \
-            --add-data "build/speech_native:speech_native" \
             --add-data "build/speech_models:speech_models" \
+            --collect-binaries "pywhispercpp" \
             --exclude-module "av" \
             --paths "Windows" \
+            --hidden-import "pywhispercpp" \
+            --hidden-import "pywhispercpp.model" \
+            --hidden-import "_pywhispercpp" \
             --hidden-import "pystray._darwin" \
             --hidden-import "sounddevice" \
             --hidden-import "certifi" \
@@ -69,21 +71,21 @@ jobs:
             --distpath "dist" \
             Windows/app.py
 
-      - name: Package Clango-v1.3-macOS.zip and .dmg
+      - name: Package Clango-v2.0-macOS.zip and .dmg
         run: |
-          ditto -c -k --sequesterRsrc --keepParent dist/Clango.app dist/Clango-v1.3-macOS.zip
+          ditto -c -k --sequesterRsrc --keepParent dist/Clango.app dist/Clango-v2.0-macOS.zip
           mkdir -p build/dmg
           cp -R dist/Clango.app build/dmg/
           ln -s /Applications build/dmg/Applications
-          hdiutil create -volname "Clango" -srcfolder build/dmg -ov -format UDZO dist/Clango-v1.3-macOS.dmg
+          hdiutil create -volname "Clango" -srcfolder build/dmg -ov -format UDZO dist/Clango-v2.0-macOS.dmg
 
-      - name: Upload Clango v1.3 macOS artifacts
+      - name: Upload Clango v2.0 macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Clango-v1.3-macOS
+          name: Clango-v2.0-macOS
           path: |
-            dist/Clango-v1.3-macOS.dmg
-            dist/Clango-v1.3-macOS.zip
+            dist/Clango-v2.0-macOS.dmg
+            dist/Clango-v2.0-macOS.zip
           retention-days: 30
 
       - name: Publish GitHub Release (on tags)
@@ -91,6 +93,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/Clango-v1.3-macOS.dmg
-            dist/Clango-v1.3-macOS.zip
+            dist/Clango-v2.0-macOS.dmg
+            dist/Clango-v2.0-macOS.zip
           generate_release_notes: true

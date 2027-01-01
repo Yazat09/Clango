@@ -1,18 +1,18 @@
-"""Clango Intelligence — fast, private, offline CPU speech recognition engine.
+"""Clango Intelligence — offline CPU speech recognition powered by Whisper GGUF.
 
 Versions:
-- Clango Intelligence 1: Bundled offline English + Voice Activity Detector (zero API key, zero internet).
-- Clango Intelligence 2: Offline Regional pack (Hindi / Marathi / Urdu, downloads once on demand).
-- Clango Intelligence 3: Hybrid Cloud Whisper + AI Grammar Polish with Clango Intelligence 1 fallback.
+- Clango Intelligence 1: Offline Whisper Base English (~57 MiB, fast <1s, optional download).
+- Clango Intelligence 2: Offline Whisper Small English (~181 MiB, bundled pre-installed default)
+  with native neural `initial_prompt` hotword biasing for user names, Indian names, and Words.
+- Clango Intelligence 2M: Offline Whisper Small Multilingual (~181 MiB, optional download for hi/mr/ur).
 """
 
 from __future__ import annotations
 
-import gzip
 import hashlib
-import importlib.util
 import io
 import os
+import re
 import sys
 import threading
 import wave
@@ -31,43 +31,52 @@ except Exception:
 
 from theme import get_appdata_dir, get_base_dir
 
-# Verified speech packs (downloaded once on demand, cached under %APPDATA%\Clango\models)
+# Register bundled DLL search directories for PyInstaller --onefile before importing native modules
+if sys.platform == "win32" and hasattr(os, "add_dll_directory"):
+    for _dll_dir in (get_base_dir(), get_base_dir() / "speech_native", Path(sys.executable).resolve().parent):
+        try:
+            if _dll_dir.exists():
+                os.add_dll_directory(str(_dll_dir))
+        except Exception:
+            pass
+
+# Verified Whisper GGUF packs (Whisper Small English is bundled inside Clango.exe — zero download!)
 _PACK_DEFS: dict[str, dict[str, Any]] = {
-    "vad": {
-        "file": "clango-vad.bin",
-        "label": "Voice Activity Detector",
-        "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/silero_vad.onnx.gz",
-        "size": 1936861,
-        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+    "base": {
+        "file": "clango-whisper-base-en.bin",
+        "label": "Clango Intelligence 1 (Whisper Base · Fast)",
+        "lang": "en",
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin",
+        "size": 59721011,
+        "sha256": "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f",
     },
     "en": {
-        "file": "clango-en-pack.bin",
-        "label": "Clango Intelligence 1 (Offline English)",
-        "langs": ("en", "ru", "uk"),
-        "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz",
-        "size": 33400935,
-        "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        "file": "clango-whisper-small-en.bin",
+        "label": "Clango Intelligence 2 (Whisper Small · Bundled)",
+        "lang": "en",
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin",
+        "size": 190098681,
+        "sha256": "bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30",
     },
     "hi": {
-        "file": "clango-hi-pack.bin",
-        "label": "Clango Intelligence 2 (Hindi / Marathi / Urdu)",
-        "langs": ("hi", "mr", "ur"),
-        "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/hi-mr-ur.tzf.gz",
-        "size": 31845599,
-        "sha256": "5f537351717b1770462a9d5b5c073e02a8f861b7610afcf517f7b7127cff3840",
+        "file": "clango-whisper-small-multi.bin",
+        "label": "Clango Intelligence 2M (Multilingual · hi/mr/ur)",
+        "lang": "",
+        "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
+        "size": 190085487,
+        "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
     },
 }
 
-_LANG_TO_PACK = {
-    "en": "en",
-    "auto": "en",
-    "es": "en",
-    "it": "en",
-    "pt": "en",
-    "hi": "hi",
-    "mr": "hi",
-    "ur": "hi",
-}
+_BRACKET_ARTIFACT_RE = re.compile(
+    r"\[(?:BLANK_AUDIO|MUSIC|APPLAUSE|LAUGHTER|SILENCE|NOISE|INAUDIBLE)\]|"
+    r"\((?:music|applause|laughter|sighs?|silence|buzzing|clicking)\)",
+    flags=re.IGNORECASE,
+)
+
+_HALLUCINATION_RES = (
+    re.compile(r"\b(?:patreon\.com|amara\.org|subtitles by|subscribe|thanks for watching)\b", re.IGNORECASE),
+)
 
 
 class SpeechAgentError(RuntimeError):
@@ -80,13 +89,17 @@ def get_models_dir() -> Path:
     return d
 
 
-def _resolve_pack_key(language: str = "en") -> str:
+def _resolve_pack_key(language: str = "en", model_tier: str = "") -> str:
     low = (language or "en").strip().lower().split("-")[0]
-    return _LANG_TO_PACK.get(low, "en")
+    if low in ("hi", "mr", "ur", "auto"):
+        return "hi" if low != "auto" else "en"
+    if (model_tier or "").strip().lower() in ("1", "base", "fast"):
+        return "base"
+    return "en"
 
 
 def _resolve_pack_file(key: str) -> Path:
-    """Find a speech pack file — prefer bundled files inside the app/installer FIRST (zero download!)."""
+    """Find a Whisper GGUF model — prefer bundled files inside the app/installer FIRST (zero download!)."""
     fname = _PACK_DEFS[key]["file"]
     base = get_base_dir()
     candidates = [
@@ -95,37 +108,13 @@ def _resolve_pack_file(key: str) -> Path:
         Path(__file__).resolve().parent.parent / "build" / "speech_models" / fname,
     ]
     for c in candidates:
-        if c.exists() and c.stat().st_size > 10000:
+        if c.exists() and c.stat().st_size > 1_000_000:
             return c
     return get_models_dir() / fname
 
 
-def _find_native_binary() -> Optional[Path]:
-    """Locate the compiled Clango Speech Agent native extension without importing PyAV."""
-    exts = (".pyd", ".so", ".dylib")
-    base = get_base_dir()
-    search_dirs = [
-        base / "speech_native",
-        base / "Resources" / "speech_native",
-        Path(__file__).resolve().parent / "speech_native",
-        Path(__file__).resolve().parent.parent / "Resources" / "speech_native",
-    ]
-    # Also support running straight from a dev virtualenv without copying the binary
-    for sp in sys.path:
-        if sp and "site-packages" in sp:
-            search_dirs.append(Path(sp) / "tinyasr")
-    for d in search_dirs:
-        if not d.exists():
-            continue
-        for ext in exts:
-            for candidate in sorted(d.glob(f"_native*{ext}")):
-                if candidate.is_file():
-                    return candidate
-    return None
-
-
-def _wav_to_float32_pcm16k(wav_bytes: bytes) -> bytes:
-    """Decode WAV bytes into 16 kHz mono little-endian float32 PCM (pure stdlib + numpy)."""
+def _wav_to_float32_array(wav_bytes: bytes) -> np.ndarray:
+    """Decode WAV bytes into 16 kHz mono float32 numpy array [-1, 1]."""
     with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
         channels = wf.getnchannels()
         sampwidth = wf.getsampwidth()
@@ -150,45 +139,57 @@ def _wav_to_float32_pcm16k(wav_bytes: bytes) -> bytes:
         x_new = np.linspace(0.0, 1.0, num=new_len, endpoint=False)
         audio = np.interp(x_new, x_old, audio).astype(np.float32)
 
-    # Remove DC offset, apply gentle clipping-safe gain (never distort consonants), and pad 0.15s silence
     if audio.size > 0:
         audio = audio - float(np.mean(audio))
         peak = float(np.max(np.abs(audio)))
         if 0.005 < peak < 0.25:
             gain = min(2.2, 0.55 / peak)
             audio = np.clip(audio * gain, -0.90, 0.90)
-        pad = np.zeros(2400, dtype=np.float32)  # 0.15s guard at 16 kHz
-        audio = np.concatenate([pad, audio, pad], axis=0)
 
-    return np.ascontiguousarray(audio, dtype="<f4").tobytes()
+    return np.ascontiguousarray(audio, dtype=np.float32)
 
 
 class ClangoSpeechAgent:
-    """Thread-safe offline speech agent wrapper (zero cloud API key, zero rate limits)."""
+    """Thread-safe offline OpenAI Whisper GGUF engine (zero API key, native prompt biasing)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._native_mod: Any = None
+        self._model_cls: Any = None
         self._loaded_models: dict[str, Any] = {}
         self._downloading: set[str] = set()
         self._progress: dict[str, float] = {}
 
+    def _ensure_runtime(self) -> Any:
+        if self._model_cls is not None:
+            return self._model_cls
+        try:
+            from pywhispercpp.model import Model
+
+            self._model_cls = Model
+            return Model
+        except Exception as exc:
+            raise SpeechAgentError(f"Offline speech runtime unavailable: {exc}") from exc
+
     def is_runtime_available(self) -> bool:
-        return _find_native_binary() is not None
+        try:
+            import importlib.util
 
-    def is_pack_downloaded(self, language: str = "en") -> bool:
-        key = _resolve_pack_key(language)
-        vad_p = _resolve_pack_file("vad")
-        asr_p = _resolve_pack_file(key)
-        return vad_p.exists() and vad_p.stat().st_size > 10000 and asr_p.exists() and asr_p.stat().st_size > 10000
+            return importlib.util.find_spec("pywhispercpp") is not None
+        except Exception:
+            return False
 
-    def get_status(self, language: str = "en") -> dict[str, Any]:
-        key = _resolve_pack_key(language)
+    def is_pack_downloaded(self, language: str = "en", model_tier: str = "") -> bool:
+        key = _resolve_pack_key(language, model_tier=model_tier)
+        p = _resolve_pack_file(key)
+        return p.exists() and p.stat().st_size > 1_000_000
+
+    def get_status(self, language: str = "en", model_tier: str = "") -> dict[str, Any]:
+        key = _resolve_pack_key(language, model_tier=model_tier)
         pack = _PACK_DEFS[key]
         runtime_ok = self.is_runtime_available()
-        ready = runtime_ok and self.is_pack_downloaded(key)
-        downloading = key in self._downloading or "vad" in self._downloading
-        total_mb = round((_PACK_DEFS["vad"]["size"] + pack["size"]) / (1024 * 1024), 1)
+        ready = runtime_ok and self.is_pack_downloaded(language, model_tier=model_tier)
+        downloading = key in self._downloading
+        total_mb = round(pack["size"] / (1024 * 1024), 1)
         return {
             "runtime_available": runtime_ok,
             "pack_key": key,
@@ -200,33 +201,18 @@ class ClangoSpeechAgent:
             "models_dir": str(get_models_dir()),
         }
 
-    def _load_native_mod(self) -> Any:
-        if self._native_mod is not None:
-            return self._native_mod
-        bin_path = _find_native_binary()
-        if not bin_path:
-            raise SpeechAgentError("Clango Intelligence runtime is missing in this build.")
-        spec = importlib.util.spec_from_file_location("_native", str(bin_path))
-        if spec is None or spec.loader is None:
-            raise SpeechAgentError("Could not initialize Clango Intelligence runtime.")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        self._native_mod = mod
-        return mod
-
     def _download_pack_file(
         self,
         key: str,
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> Path:
         existing = _resolve_pack_file(key)
-        if existing.exists() and existing.stat().st_size > 10000:
+        if existing.exists() and existing.stat().st_size > 1_000_000:
             return existing
         info = _PACK_DEFS[key]
         dest = get_models_dir() / info["file"]
 
         self._downloading.add(key)
-        tmp_gz = dest.with_suffix(".gz.tmp")
         tmp_out = dest.with_suffix(".tmp")
         try:
             if on_progress:
@@ -234,31 +220,21 @@ class ClangoSpeechAgent:
             with requests.get(info["url"], stream=True, timeout=60, verify=_VERIFY_SSL) as resp:
                 resp.raise_for_status()
                 total = int(resp.headers.get("content-length") or info["size"] or 1)
-                done = 0
-                h = hashlib.sha256()
-                with tmp_gz.open("wb") as fh:
-                    for chunk in resp.iter_content(chunk_size=131072):
+                got = 0
+                sha = hashlib.sha256()
+                with tmp_out.open("wb") as fh:
+                    for chunk in resp.iter_content(chunk_size=1024 * 512):
                         if not chunk:
                             continue
                         fh.write(chunk)
-                        h.update(chunk)
-                        done += len(chunk)
-                        pct = min(0.95, done / max(1, total))
-                        self._progress[key] = pct
+                        sha.update(chunk)
+                        got += len(chunk)
+                        frac = min(0.95, got / max(1, total))
+                        self._progress[key] = frac
                         if on_progress:
-                            on_progress(pct, f"Downloading {info['label']} ({int(pct * 100)}%)...")
-
-            if h.hexdigest().lower() != info["sha256"].lower():
-                raise SpeechAgentError(f"Checksum mismatch for {info['label']}. Please retry.")
-
-            if on_progress:
-                on_progress(0.97, f"Unpacking {info['label']}...")
-            with gzip.open(tmp_gz, "rb") as gz, tmp_out.open("wb") as out:
-                while True:
-                    buf = gz.read(262144)
-                    if not buf:
-                        break
-                    out.write(buf)
+                            on_progress(frac, f"Downloading {info['label']} ({int(frac * 100)}%)...")
+            if info.get("sha256") and sha.hexdigest().lower() != info["sha256"].lower():
+                raise SpeechAgentError(f"Checksum mismatch while downloading {info['label']}.")
             tmp_out.replace(dest)
             self._progress[key] = 1.0
             if on_progress:
@@ -267,43 +243,48 @@ class ClangoSpeechAgent:
         except Exception as exc:
             if isinstance(exc, SpeechAgentError):
                 raise
-            raise SpeechAgentError(f"Could not download offline speech pack ({info['label']}): {exc}") from exc
+            raise SpeechAgentError(f"Download failed ({exc}). Connect to the internet once to fetch {info['label']}.") from exc
         finally:
             self._downloading.discard(key)
-            for p in (tmp_gz, tmp_out):
-                try:
-                    if p.exists():
-                        p.unlink()
-                except Exception:
-                    pass
+            tmp_out.unlink(missing_ok=True)
 
     def ensure_pack(
         self,
         language: str = "en",
+        model_tier: str = "",
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> str:
-        key = _resolve_pack_key(language)
+        key = _resolve_pack_key(language, model_tier=model_tier)
         if not self.is_runtime_available():
-            raise SpeechAgentError("Clango Intelligence runtime is not available on this build.")
-        self._download_pack_file("vad", on_progress=on_progress)
+            raise SpeechAgentError("Offline Whisper runtime is missing in this build.")
         self._download_pack_file(key, on_progress=on_progress)
         return key
 
     def _get_model(self, pack_key: str) -> Any:
         if pack_key in self._loaded_models:
             return self._loaded_models[pack_key]
-        mod = self._load_native_mod()
-        vad_bytes = _resolve_pack_file("vad").read_bytes()
-        asr_bytes = _resolve_pack_file(pack_key).read_bytes()
-        threads = max(1, min(4, (os.cpu_count() or 2)))
-        model = mod.NativeModel(asr_bytes, vad_bytes, threads)
+        ModelCls = self._ensure_runtime()
+        model_path = _resolve_pack_file(pack_key)
+        if not model_path.exists():
+            raise SpeechAgentError(f"Offline speech pack '{pack_key}' is not installed yet.")
+        threads = max(2, min(8, (os.cpu_count() or 4)))
+        model = ModelCls(
+            str(model_path),
+            n_threads=threads,
+            print_progress=False,
+            print_realtime=False,
+            print_timestamps=False,
+            redirect_whispercpp_logs_to=None,
+            suppress_blank=True,
+            suppress_nst=True,
+        )
         self._loaded_models[pack_key] = model
         return model
 
-    def prewarm_async(self, language: str = "en") -> None:
-        """Load the cached model pack in the background at launch for instant first dictation."""
-        pack_key = _resolve_pack_key(language)
-        if not self.is_runtime_available() or not self.is_pack_downloaded(pack_key):
+    def prewarm_async(self, language: str = "en", model_tier: str = "") -> None:
+        """Pre-load the bundled Whisper model in background at startup for instant dictation."""
+        pack_key = _resolve_pack_key(language, model_tier=model_tier)
+        if not self.is_runtime_available() or not self.is_pack_downloaded(language, model_tier=model_tier):
             return
 
         def _warm() -> None:
@@ -320,39 +301,52 @@ class ClangoSpeechAgent:
         wav_bytes: bytes,
         language: str = "en",
         *,
+        prompt_hint: str = "",
+        model_tier: str = "",
         auto_download: bool = True,
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> str:
         if not wav_bytes:
             return ""
-        pack_key = _resolve_pack_key(language)
-        if not self.is_pack_downloaded(pack_key):
+        pack_key = _resolve_pack_key(language, model_tier=model_tier)
+        if not self.is_pack_downloaded(language, model_tier=model_tier):
             if not auto_download:
-                raise SpeechAgentError("Offline speech pack not downloaded yet. Click 'Download Speech Pack' in Settings -> Providers.")
-            self.ensure_pack(pack_key, on_progress=on_progress)
+                raise SpeechAgentError("Offline speech pack not downloaded yet. Click 'Download Pack' in Settings -> Providers.")
+            self.ensure_pack(language, model_tier=model_tier, on_progress=on_progress)
 
-        lang_code = (language or "en").strip().lower().split("-")[0]
-        if lang_code not in _PACK_DEFS[pack_key]["langs"]:
-            lang_code = _PACK_DEFS[pack_key]["langs"][0]
-
-        pcm = _wav_to_float32_pcm16k(wav_bytes)
-        if not pcm:
+        audio = _wav_to_float32_array(wav_bytes)
+        if audio.size == 0:
+            return ""
+        rms = float(np.sqrt(np.mean(np.square(audio))))
+        peak = float(np.max(np.abs(audio)))
+        if rms < 0.0025 or peak < 0.008:
             return ""
 
-        # Full-context single-buffer pass (matches v1.1.0 decoding — avoids splitting words on 1s cuts)
+        prompt_clean = (prompt_hint or "").strip()[:380]
+        low_lang = (language or "en").strip().lower().split("-")[0]
+        decode_kw: dict[str, Any] = {
+            "initial_prompt": prompt_clean or None,
+            "carry_initial_prompt": bool(prompt_clean),
+            "no_context": not bool(prompt_clean),
+            "no_speech_thold": 0.55,
+            "temperature": 0.0,
+            "suppress_blank": True,
+            "suppress_nst": True,
+        }
+        if pack_key == "hi" and low_lang in ("hi", "mr", "ur"):
+            decode_kw["language"] = low_lang
+
         with self._lock:
             model = self._get_model(pack_key)
-            pieces = model.transcribe(iter([pcm]), [lang_code], None)
+            segments = model.transcribe(audio, **decode_kw)
 
-        out_words: list[str] = []
-        for piece in pieces or ():
-            # piece is (lang_code, [(word_text, start, end), ...])
-            words = piece[1] if len(piece) > 1 else ()
-            for w in words:
-                txt = str(w[0] if isinstance(w, (tuple, list)) else w).strip()
-                if txt:
-                    out_words.append(txt)
-        return " ".join(out_words).strip()
+        raw_parts = [str(getattr(seg, "text", "") or "").strip() for seg in (segments or ())]
+        joined = " ".join(p for p in raw_parts if p).strip()
+        joined = _BRACKET_ARTIFACT_RE.sub("", joined)
+        joined = re.sub(r"\s{2,}", " ", joined).strip()
+        if peak < 0.03 and any(r.search(joined) for r in _HALLUCINATION_RES):
+            return ""
+        return joined
 
 
 _AGENT: Optional[ClangoSpeechAgent] = None

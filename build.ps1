@@ -1,4 +1,4 @@
-# Clango v1.0.0 Windows Build Script
+﻿# Clango v1.0.0 Windows Build Script
 # Builds:
 #   1) dist\Clango.exe       (standalone portable executable)
 #   2) dist\ClangoSetup.exe  (single-file Glassmorphism installer)
@@ -25,13 +25,11 @@ if (-not (Test-Path "assets\clango.ico")) {
     & $PythonExe "Windows\generate_assets.py"
 }
 
-Write-Host "[Clango] Staging offline speech runtime & bundled English model pack (zero download for end users)..." -ForegroundColor Green
-New-Item -ItemType Directory -Force -Path "build\speech_native", "build\speech_models" | Out-Null
-Remove-Item -Force -ErrorAction SilentlyContinue "build\speech_native\*"
-& $PythonExe -c "import shutil, importlib.util; from pathlib import Path; spec = importlib.util.find_spec('tinyasr'); d = Path(spec.origin).parent; hits = list(d.glob('_native*.pyd')) + list(d.glob('_native*.so')); assert hits, 'native speech runtime not found'; shutil.copy2(hits[0], Path('build/speech_native') / hits[0].name); print('Staged:', hits[0].name)"
-& $PythonExe -c "import gzip, hashlib, requests; from pathlib import Path; out = Path('build/speech_models'); out.mkdir(parents=True, exist_ok=True); packs = [('clango-vad.bin', 'https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/silero_vad.onnx.gz', '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13'), ('clango-en-pack.bin', 'https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz', '5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53')]; [print('Cached:', f) if (out/f).exists() and (out/f).stat().st_size > 100000 else (lambda b: (hashlib.sha256(b).hexdigest().lower()==s or (_ for _ in ()).throw(ValueError(f)), (out/f).write_bytes(gzip.decompress(b)), print('Bundled:', f)))(requests.get(u, timeout=120).content) for f,u,s in packs]"
+Write-Host "[Clango] Staging Whisper Small offline model (Clango Intelligence 2 · zero download for end users)..." -ForegroundColor Green
+New-Item -ItemType Directory -Force -Path "build\speech_models" | Out-Null
+& $PythonExe -c "import hashlib, requests; from pathlib import Path; out = Path('build/speech_models/clango-whisper-small-en.bin'); expected = 'bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30'; url = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q5_1.bin'; out.parent.mkdir(parents=True, exist_ok=True); need = not (out.exists() and out.stat().st_size > 1000000); (lambda: print('Cached:', out.name))() if not need else (lambda: (lambda r: (r.raise_for_status(), tmp := out.with_suffix('.tmp'), sha := hashlib.sha256(), f := tmp.open('wb'), [f.write(c) or sha.update(c) for c in r.iter_content(1048576) if c], f.close(), (sha.hexdigest().lower()==expected or (_ for _ in ()).throw(ValueError('SHA mismatch'))), tmp.replace(out), print('Bundled:', out.name)))(requests.get(url, stream=True, timeout=120)))()"
 
-Write-Host "[Clango] Building dist\Clango.exe (v1.3.0)..." -ForegroundColor Green
+Write-Host "[Clango] Building dist\Clango.exe (v2.0.0)..." -ForegroundColor Green
 & $PyInstallerExe `
     --noconfirm `
     --clean `
@@ -42,10 +40,13 @@ Write-Host "[Clango] Building dist\Clango.exe (v1.3.0)..." -ForegroundColor Gree
     --add-data "Resources;Resources" `
     --add-data "assets;assets" `
     --add-data "Windows\ui;Windows\ui" `
-    --add-data "build\speech_native;speech_native" `
     --add-data "build\speech_models;speech_models" `
+    --collect-binaries "pywhispercpp" `
     --exclude-module "av" `
     --paths "Windows" `
+    --hidden-import "pywhispercpp" `
+    --hidden-import "pywhispercpp.model" `
+    --hidden-import "_pywhispercpp" `
     --hidden-import "pystray._win32" `
     --hidden-import "sounddevice" `
     --hidden-import "certifi" `

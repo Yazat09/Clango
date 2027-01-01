@@ -256,14 +256,26 @@ def transcribe_audio_with_meta(
     timeout = max(5, int(config.get("request_timeout_sec", 30) or 30))
     language = str(config.get("language", "en")).strip()
     speech_engine = str(config.get("speech_engine", "auto")).strip().lower()
+    offline_tier = str(config.get("offline_model_tier", "small")).strip().lower()
 
     def _run_local_agent(reason: str = "") -> tuple[str, str, str]:
         from local_speech import SpeechAgentError, get_speech_agent
 
         agent = get_speech_agent()
         try:
-            txt = agent.transcribe_wav(wav_bytes, language=language, auto_download=True)
-            tier = "Clango Intelligence 2" if str(language).lower().startswith(("hi", "mr", "ur")) else "Clango Intelligence 1"
+            txt = agent.transcribe_wav(
+                wav_bytes,
+                language=language,
+                prompt_hint=prompt_hint,
+                model_tier=offline_tier,
+                auto_download=True,
+            )
+            if str(language).lower().startswith(("hi", "mr", "ur")):
+                tier = "Clango Intelligence 2M"
+            elif offline_tier in ("1", "base", "fast"):
+                tier = "Clango Intelligence 1 · Whisper Base"
+            else:
+                tier = "Clango Intelligence 2 · Whisper Small"
             label = f"{tier} (Offline Fallback)" if reason else f"{tier} (Offline)"
             return txt, label, reason
         except SpeechAgentError as exc:
@@ -273,8 +285,8 @@ def transcribe_audio_with_meta(
         return _run_local_agent("")
     if provider in ("groq", "openai") and not api_key:
         if speech_engine == "auto":
-            return _run_local_agent("No API key saved in Settings -> Providers")
-        raise ProviderError("No API key configured. Open Settings -> Providers and paste your free Groq API key for accurate speech recognition.")
+            return _run_local_agent("")
+        raise ProviderError("No API key configured. Use Clango Intelligence 2 (Offline) or add an optional Groq API key in Settings -> Providers.")
 
     # Keep prompt strictly to clean terms/names — NEVER put filler phrases like "Here is..."
     # because Whisper can echo them into short recordings!

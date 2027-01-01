@@ -38,18 +38,19 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.4.1",
+    "version": "2.0.0",
     "user_name": "",
     "setup_completed": False,
-    # Clango Intelligence 3 (default): Cloud Whisper + AI grammar whenever a key is saved,
-    # falling back seamlessly to bundled Clango Intelligence 1 (offline English).
-    "provider": "groq",  # groq | openai | custom
-    "speech_engine": "auto",  # auto (Clango Intelligence 3) | cloud | local (Clango Intelligence 1/2)
+    # v2.0.0: Bundled OpenAI Whisper Small offline (Clango Intelligence 2) requires ZERO API key.
+    # Optional Groq Cloud key enables Clango Intelligence 3 (Whisper Large v3 + AI Polish) with automatic offline fallback.
+    "provider": "groq",  # groq | openai | custom (optional)
+    "speech_engine": "auto",  # auto (Cloud if key saved, else Whisper Small Offline) | local (Offline only) | cloud
+    "offline_model_tier": "small",  # small (Clango Intelligence 2 bundled) | base (Clango Intelligence 1 fast)
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "llm",  # llm (AI polish with offline fallback) | builtin
+    "cleanup_engine": "llm",  # llm (uses optional key, automatic builtin fallback) | builtin
     "request_timeout_sec": 30,
     "enable_cleanup": True,
     "process_settle_ms": 1100,  # Capture -> transcribe -> format -> polish -> output (no premature scramble!)
@@ -198,12 +199,13 @@ class ConfigStore:
             merged["version"] = DEFAULT_CONFIG["version"]
             merged["v11_speech_restored"] = True
             merged["process_first_v14"] = True
-        # One-time v1.4.1 migration: upgrade default Groq Whisper Turbo -> full Whisper Large v3 for proper names
-        if isinstance(loaded, dict) and not loaded.get("v141_whisper_v3", False):
-            if str(merged.get("provider", "groq")).lower() == "groq" and str(merged.get("transcription_model", "")).lower() in ("", "whisper-large-v3-turbo"):
-                merged["transcription_model"] = "whisper-large-v3"
+        # One-time v2.0.0 migration: enable bundled Whisper Small offline engine cleanly (Groq remains optional)
+        if isinstance(loaded, dict) and not loaded.get("v20_whisper_small", False):
+            merged.setdefault("offline_model_tier", "small")
+            if str(merged.get("speech_engine", "")).lower() == "cloud" and not str(merged.get("api_key", "")).strip():
+                merged["speech_engine"] = "auto"
             merged["version"] = DEFAULT_CONFIG["version"]
-            merged["v141_whisper_v3"] = True
+            merged["v20_whisper_small"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:

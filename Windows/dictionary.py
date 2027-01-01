@@ -196,6 +196,14 @@ def _phonetic_key_indian(word: str) -> str:
     return "".join(out)
 
 
+def _consonant_skeleton(word: str) -> str:
+    """Compact consonant skeleton preserving initial char to match phonetic spellings like bawsaer->bhavsar."""
+    fk = _indian_fuzzy_key(word)
+    if not fk:
+        return ""
+    return fk[0] + "".join(ch for ch in fk[1:] if ch not in "aeiou")
+
+
 def _indian_fuzzy_key(word: str) -> str:
     """Broader phonetic key used strictly for safe fuzzy matching on unknown non-English tokens."""
     s = _phonetic_key_indian(word)
@@ -438,7 +446,10 @@ class EnglishDictionary:
                 continue
             r_raw = difflib.SequenceMatcher(None, tok_low, p_low).ratio()
             r_phon = difflib.SequenceMatcher(None, tok_fk, p_fk).ratio() if (tok_fk and p_fk) else 0.0
-            score = max(r_raw, r_phon)
+            t_skel = _consonant_skeleton(tok_low)
+            p_skel = _consonant_skeleton(p_low)
+            r_skel = difflib.SequenceMatcher(None, t_skel, p_skel).ratio() if (len(t_skel) >= 3 and len(p_skel) >= 3 and tok_fk[0] == p_fk[0]) else 0.0
+            score = max(r_raw, r_phon, r_skel * 0.92)
             # Handle initial v/y/e/i vowel-glide confusion (e.g., 'vijad'/'ejat' -> 'Yajat')
             if len(tok_fk) >= 4 and len(p_fk) >= 4 and tok_fk[1:] == p_fk[1:] and (
                 tok_fk[0] in ("v", "i", "e", "w", "y") and p_fk[0] in ("v", "i", "e", "w", "y")
@@ -526,6 +537,44 @@ class EnglishDictionary:
 
             text = _intro_re.sub(_intro_repl, text)
 
+            # Paired-name recovery when user_name has 2+ words (e.g. "yezey Bhavsar" / "Yajat Bowser")
+            name_parts = [p for p in re.findall(r"[A-Za-z]{3,}", user_name or "")]
+            _pair_re = re.compile(r"\b([A-Za-z]{4,})\s+([A-Za-z]{4,})\b")
+
+            def _apply_pair(txt: str) -> str:
+                if len(name_parts) < 2:
+                    return txt
+                fn_disp = name_parts[0] if any(c.isupper() for c in name_parts[0]) else name_parts[0].title()
+                ln_disp = name_parts[-1] if any(c.isupper() for c in name_parts[-1]) else name_parts[-1].title()
+                fn_fk, ln_fk = _indian_fuzzy_key(fn_disp), _indian_fuzzy_key(ln_disp)
+
+                def _pair_repl(m: re.Match[str]) -> str:
+                    w1, w2 = m.group(1), m.group(2)
+                    w1l, w2l = w1.lower(), w2.lower()
+                    # Case A: "<misheard-first> <Surname>" (like "yezey Bhavsar" or "jesus Bhavsar")
+                    if w2l == ln_disp.lower() and w1l != fn_disp.lower() and w1l not in _COMMON_ENGLISH_LOWER:
+                        w1fk = _indian_fuzzy_key(w1l)
+                        if (
+                            difflib.SequenceMatcher(None, w1fk, fn_fk).ratio() >= 0.44
+                            or {w1fk[:1], fn_fk[:1]} <= {"j", "i", "y", "e"}
+                        ):
+                            return f"{fn_disp} {ln_disp}"
+                    # Case B: "<First> <misheard-surname>" (like "Yajat Bowser" or "Yajat Boaser")
+                    if w1l == fn_disp.lower() and w2l != ln_disp.lower() and w2l not in _COMMON_ENGLISH_LOWER:
+                        w2fk = _indian_fuzzy_key(w2l)
+                        if (
+                            difflib.SequenceMatcher(None, _consonant_skeleton(w2l), _consonant_skeleton(ln_disp)).ratio() >= 0.66
+                            or difflib.SequenceMatcher(None, w2fk, ln_fk).ratio() >= 0.55
+                        ):
+                            return f"{fn_disp} {ln_disp}"
+                    return m.group(0)
+
+                return _pair_re.sub(_pair_repl, txt)
+
+            text = _apply_pair(text)
+        else:
+            _apply_pair = lambda s: s  # noqa: E731
+
         def _repl(m: re.Match[str]) -> str:
             tok = m.group(0)
             low = tok.lower()
@@ -564,7 +613,8 @@ class EnglishDictionary:
                     return fm
             return tok
 
-        return re.sub(r"\b[A-Za-z][A-Za-z0-9_]*\b", _repl, text)
+        out = re.sub(r"\b[A-Za-z][A-Za-z0-9_]*\b", _repl, text)
+        return _apply_pair(out)
 
 
 _SINGLETON: Optional[EnglishDictionary] = None
