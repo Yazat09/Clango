@@ -1556,7 +1556,8 @@
       <!-- GENERAL -->
       <div class="settings-pane" id="spane-general" style="display:none;">
         <div class="glass">
-          <div class="setting-row"><div><div class="setting-title">Live free-form typing while holding</div><div class="setting-desc">Stream words into active cursor while holding shortcut.</div></div><label class="toggle"><input type="checkbox" id="cfg-live_typing_while_holding" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Live free-form typing while holding</div><div class="setting-desc">Off (recommended): captures your full sentence first, then transcribes, formats, polishes, and inserts cleanly.</div></div><label class="toggle"><input type="checkbox" id="cfg-live_typing_while_holding" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Processing settle delay (ms)</div><div class="setting-desc">Gives Clango time (default 1100 ms) to transcribe, format, and polish before inserting so words never scramble.</div></div><input type="number" id="cfg-process_settle_ms" min="0" max="2500" step="100" style="width:110px;" /></div>
           <div class="setting-row"><div><div class="setting-title">Global scope for tap-to-toggle</div><div class="setting-desc">Trigger hands-free toggle from any Windows app.</div></div><label class="toggle"><input type="checkbox" id="cfg-toggle_global_scope" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Fn lock awareness (laptops)</div><div class="setting-desc">Account for laptop Fn-Lock state on F-key hints.</div></div><label class="toggle"><input type="checkbox" id="cfg-fn_lock_aware" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Show floating non-focusable pill</div><div class="setting-desc">Drag it anywhere — it snaps neatly to 6 screen zones (never steals focus).</div></div><label class="toggle"><input type="checkbox" id="cfg-show_recording_pill" /><span class="toggle-slider"></span></label></div>
@@ -1572,41 +1573,43 @@
         </div>
       </div>
 
-      <!-- PROVIDERS (Offline-first Clango Intelligence Model + Optional Cloud AI Key) -->
+      <!-- PROVIDERS (Clango Intelligence 1, 2 & 3) -->
       <div class="settings-pane" id="spane-providers" style="display:none;">
         <div class="glass glass-emerald mb-2">
           <div class="row-between" style="flex-wrap:wrap;gap:10px;">
             <div>
-              <div class="section-label" style="margin-bottom:4px;">Built-in Offline Speech Engine (Default · Pre-installed)</div>
-              <div style="font-size:12.5px;color:var(--text-sec);">Bundled right inside Clango — <b>zero external download, zero API key, zero 429 rate limits, 100% offline.</b></div>
+              <div class="section-label" style="margin-bottom:4px;">Clango Intelligence Engine (1 · 2 · 3)</div>
+              <div style="font-size:12.5px;color:var(--text-sec);">
+                <b>1</b> = Offline English (bundled) · <b>2</b> = Offline Hindi/Marathi/Urdu · <b>3</b> = Hybrid Cloud Whisper + AI Polish with Intelligence 1 fallback.
+              </div>
             </div>
-            <span class="chip chip-emerald" id="sa-status-badge">Ready Offline ✓</span>
+            <span class="chip chip-emerald" id="sa-status-badge">Intelligence 1 Ready ✓</span>
           </div>
           <div class="grid-2 mt-2">
             <div>
-              <label class="field-label">Speech Recognition Engine</label>
+              <label class="field-label">Speech Recognition Model</label>
               <select id="cfg-speech_engine">
-                <option value="auto">Auto — v1.1 Default (Cloud Whisper + Offline Fallback)</option>
-                <option value="cloud">Cloud Only (Groq / OpenAI Whisper)</option>
-                <option value="local">Offline Only (Bundled Engine · Zero Key)</option>
+                <option value="auto">Clango Intelligence 3 — Hybrid Cloud + Offline Fallback (Recommended)</option>
+                <option value="cloud">Cloud Only — Groq / OpenAI Whisper</option>
+                <option value="local">Clango Intelligence 1 / 2 — Offline Only (Zero Key)</option>
               </select>
             </div>
             <div>
-              <label class="field-label">Text Polish Engine</label>
+              <label class="field-label">Text Format &amp; Polish Engine</label>
               <select id="cfg-cleanup_engine">
-                <option value="llm">AI Grammar Polish (v1.1 Default · Offline Fallback)</option>
-                <option value="builtin">Offline Built-in Polish (Instant)</option>
+                <option value="llm">AI Grammar &amp; Format Polish (Clango Intelligence 3)</option>
+                <option value="builtin">Offline Format &amp; Polish (Clango Intelligence 1)</option>
               </select>
             </div>
           </div>
           <div class="row mt-2" style="flex-wrap:wrap;gap:8px;">
-            <select id="sa-lang-select" style="width:190px;padding:6px 10px;font-size:12px;">
-              <option value="en">English Pack (Bundled ✓)</option>
-              <option value="hi">Hindi / हिन्दी Pack (~32.2 MB)</option>
-              <option value="mr">Marathi / मराठी Pack (~32.2 MB)</option>
-              <option value="ur">Urdu Pack (~32.2 MB)</option>
+            <select id="sa-lang-select" style="width:280px;padding:6px 10px;font-size:12px;">
+              <option value="en">Clango Intelligence 1 — English (Bundled ✓)</option>
+              <option value="hi">Clango Intelligence 2 — Hindi (~32.2 MB)</option>
+              <option value="mr">Clango Intelligence 2 — Marathi (~32.2 MB)</option>
+              <option value="ur">Clango Intelligence 2 — Urdu (~32.2 MB)</option>
             </select>
-            <button class="btn btn-emerald btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Pack Installed ✓</button>
+            <button class="btn btn-emerald btn-sm" type="button" id="sa-download-btn" onclick="downloadSpeechPack()">Intelligence 1 Installed ✓</button>
           </div>
           <div id="sa-prog-wrap" style="display:none;margin-top:8px;">
             <div class="spatial-progress"><div class="spatial-progress-bar" id="sa-prog-bar"></div></div>
@@ -1726,7 +1729,7 @@
             <button class="btn" onclick="openFolder('config')">Open Config Folder</button>
             <button class="btn" onclick="openFolder('exports')">Open Exports Folder</button>
             <span style="flex:1;"></span>
-            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.3.2 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
+            <span style="font-size:11.5px;color:var(--text-muted);">Clango v1.4.0 · by Yajat Bhavsar · Yazat09/Clango · MIT © 2026</span>
           </div>
         </div>
       </div>
@@ -2022,7 +2025,7 @@ function hydrateUI() {
   const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
   const speechEngine = c.speech_engine || 'local';
   document.getElementById('api-banner').style.display = (noKey && speechEngine === 'cloud') ? 'flex' : 'none';
-  document.getElementById('home-provider-chip').textContent = speechEngine === 'local' ? 'Local Mode' : ('Cloud · ' + (c.provider || 'groq').toUpperCase());
+  document.getElementById('home-provider-chip').textContent = speechEngine === 'local' ? 'Clango Intelligence 1' : (speechEngine === 'cloud' ? ('Cloud · ' + (c.provider || 'groq').toUpperCase()) : 'Clango Intelligence 3');
   document.getElementById('home-mode-chip').textContent = c.cleanup_engine === 'llm' ? 'Cloud Polish' : 'Smart Polish';
   updateSpeechAgentUI(STATE.speechAgent || {});
   document.getElementById('live-words-toggle').checked = !!c.live_words_preview;
@@ -2037,7 +2040,7 @@ function hydrateUI() {
     if (uname) { greet.textContent = `Welcome back, ${uname}`; greet.style.display = 'block'; }
     else { greet.style.display = 'none'; }
   }
-  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','pill_position','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
+  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','process_settle_ms','insertion_method','pill_position','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
     if (el && c[k] !== undefined) el.value = c[k];
   });
@@ -2789,6 +2792,7 @@ async function saveSettings() {
     if (el) c[k] = el.value;
   });
   c.request_timeout_sec = parseInt(document.getElementById('cfg-request_timeout_sec').value) || 30;
+  c.process_settle_ms = Math.max(0, Math.min(2500, parseInt(document.getElementById('cfg-process_settle_ms').value) || 0));
   c.glass_opacity = parseFloat(document.getElementById('cfg-glass_opacity').value) || 0.94;
   ['live_typing_while_holding','toggle_global_scope','fn_lock_aware','show_recording_pill','return_to_original_field','preserve_clipboard','keep_in_clipboard_history','edit_mode_enabled','visual_triggers_enabled','visual_auto_export_png','enable_cleanup','meetings_auto_save_notes','meetings_include_timestamps','glass_ui_enabled','minimize_to_tray_on_close','debug_logging'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
@@ -2937,16 +2941,17 @@ function updateSpeechAgentUI(st) {
   const badge = document.getElementById('sa-status-badge');
   const btn = document.getElementById('sa-download-btn');
   const chip = document.getElementById('home-speech-chip');
-  const mode = (STATE.config && STATE.config.speech_engine) || 'local';
+  const mode = (STATE.config && STATE.config.speech_engine) || 'auto';
+  const tier = (st && st.pack_key === 'hi') ? 'Intelligence 2' : 'Intelligence 1';
   if (st && st.ready) {
-    if (badge) badge.textContent = 'Ready Offline ✓';
-    if (btn) btn.textContent = 'Pack Installed ✓';
-    if (chip) chip.textContent = mode === 'cloud' ? 'Cloud Ready' : 'Offline · Ready';
+    if (badge) badge.textContent = `${tier} Ready ✓`;
+    if (btn) btn.textContent = `${tier} Installed ✓`;
+    if (chip) chip.textContent = mode === 'cloud' ? 'Cloud Ready' : (mode === 'local' ? `${tier} · Offline` : 'Intelligence 3 · Ready');
   } else if (st && st.runtime_available) {
-    const mb = st.size_mb || 32.6;
-    if (badge) badge.textContent = `Download Pack (~${mb} MB)`;
-    if (btn) btn.textContent = `Download Pack (~${mb} MB)`;
-    if (chip) chip.textContent = mode === 'local' ? 'Offline · Get Pack' : 'Auto · Offline Ready';
+    const mb = st.size_mb || 33.7;
+    if (badge) badge.textContent = `Download ${tier} (~${mb} MB)`;
+    if (btn) btn.textContent = `Download ${tier} (~${mb} MB)`;
+    if (chip) chip.textContent = mode === 'local' ? `${tier} · Get Pack` : 'Intelligence 3';
   } else {
     if (badge) badge.textContent = 'Cloud Mode';
     if (chip) chip.textContent = 'Cloud';

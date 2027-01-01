@@ -280,14 +280,14 @@ class AudioRecorder:
         return pcm_to_wav_bytes(combined, 16000, pad_silence_sec=0.25), duration, peak
 
     def stop(self) -> tuple[bytes, float, float]:
-        """Stop recording (with 0.18s post-roll so final syllables never clip) and return clean 16 kHz WAV."""
+        """Stop recording (with 0.30s post-roll so final syllables never clip) and return clean 16 kHz WAV."""
         if self._timeout_timer:
             self._timeout_timer.cancel()
             self._timeout_timer = None
 
-        # Post-roll capture prevents chopping off final syllables ("study" -> "sun", "Yajat" -> "YAJOR")
+        # Generous post-roll captures trailing syllables cleanly before processing starts
         if self._recording and self._stream is not None:
-            time.sleep(0.18)
+            time.sleep(0.30)
 
         self._recording = False
         stream = self._stream
@@ -311,8 +311,8 @@ class AudioRecorder:
         combined = _resample_to_16k(combined, self._capture_rate, 16000)
         duration = combined.size / 16000.0
         peak = float(np.max(np.abs(combined))) if combined.size else 0.0
-        # Pad 0.30s leading/trailing silence so VAD & speech models decode first/last consonants cleanly
-        return pcm_to_wav_bytes(combined, 16000, pad_silence_sec=0.30), duration, peak
+        # Pad 0.35s leading/trailing silence so VAD & speech models decode first/last consonants cleanly
+        return pcm_to_wav_bytes(combined, 16000, pad_silence_sec=0.35), duration, peak
 
 
 class InputLevelMonitor:

@@ -38,20 +38,21 @@ Apply the user's spoken instruction to the selected text and return ONLY the rev
 - Do NOT add explanations, preambles, or surrounding quotes."""
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "version": "1.3.2",
+    "version": "1.4.0",
     "user_name": "",
     "setup_completed": False,
-    # v1.1.0 speech recognition restored: 'auto' uses Groq Whisper Large v3 + AI grammar whenever a key is saved,
-    # and falls back automatically to the bundled offline engine with zero key / on 429 cooldown.
+    # Clango Intelligence 3 (default): Cloud Whisper + AI grammar whenever a key is saved,
+    # falling back seamlessly to bundled Clango Intelligence 1 (offline English).
     "provider": "groq",  # groq | openai | custom
-    "speech_engine": "auto",  # auto (v1.1 default: Cloud Whisper + offline fallback) | cloud | local
+    "speech_engine": "auto",  # auto (Clango Intelligence 3) | cloud | local (Clango Intelligence 1/2)
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "transcription_model": "whisper-large-v3-turbo",
     "cleanup_model": "llama-3.1-8b-instant",
-    "cleanup_engine": "llm",  # llm (v1.1 default with automatic offline fallback) | builtin
+    "cleanup_engine": "llm",  # llm (AI polish with offline fallback) | builtin
     "request_timeout_sec": 30,
     "enable_cleanup": True,
+    "process_settle_ms": 1100,  # Capture -> transcribe -> format -> polish -> output (no premature scramble!)
     # Shortcuts
     "shortcut_hold": "Ctrl+Shift+Space",
     "shortcut_toggle": "Ctrl+Alt+Space",
@@ -188,13 +189,15 @@ class ConfigStore:
         if isinstance(loaded, dict) and not loaded.get("rate_limit_safe_v1", False):
             merged["live_typing_while_holding"] = False
             merged["rate_limit_safe_v1"] = True
-        # One-time v1.3.2 migration: restore v1.1.0 'auto' speech recognition (Cloud Whisper first when key exists,
-        # bundled offline fallback otherwise) while keeping api_key, user_name, shortcuts, and dictionary intact.
-        if isinstance(loaded, dict) and not loaded.get("v11_speech_restored", False):
+        # One-time v1.4.0 migration: enable Clango Intelligence 3 (auto) + process-first settle (no live scramble)
+        if isinstance(loaded, dict) and not loaded.get("process_first_v14", False):
             merged["speech_engine"] = "auto"
             merged["cleanup_engine"] = "llm"
+            merged["live_typing_while_holding"] = False
+            merged["process_settle_ms"] = max(1000, int(merged.get("process_settle_ms", 1100) or 1100))
             merged["version"] = DEFAULT_CONFIG["version"]
             merged["v11_speech_restored"] = True
+            merged["process_first_v14"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:

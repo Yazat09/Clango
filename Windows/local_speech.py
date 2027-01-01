@@ -1,7 +1,9 @@
-"""Clango Intelligence Model — fast, private, offline CPU speech recognition engine.
+"""Clango Intelligence — fast, private, offline CPU speech recognition engine.
 
-Runs 100% locally with zero API keys and zero rate limits. Language packs download once
-on demand into %APPDATA%\\Clango\\models (with SHA-256 verification) and run purely on CPU.
+Versions:
+- Clango Intelligence 1: Bundled offline English + Voice Activity Detector (zero API key, zero internet).
+- Clango Intelligence 2: Offline Regional pack (Hindi / Marathi / Urdu, downloads once on demand).
+- Clango Intelligence 3: Hybrid Cloud Whisper + AI Grammar Polish with Clango Intelligence 1 fallback.
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ _PACK_DEFS: dict[str, dict[str, Any]] = {
     },
     "en": {
         "file": "clango-en-pack.bin",
-        "label": "English Pack (Latest v10)",
+        "label": "Clango Intelligence 1 (Offline English)",
         "langs": ("en", "ru", "uk"),
         "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/en-ru-uk.tzf.gz",
         "size": 33400935,
@@ -48,7 +50,7 @@ _PACK_DEFS: dict[str, dict[str, Any]] = {
     },
     "hi": {
         "file": "clango-hi-pack.bin",
-        "label": "Hindi / Marathi / Urdu Pack",
+        "label": "Clango Intelligence 2 (Hindi / Marathi / Urdu)",
         "langs": ("hi", "mr", "ur"),
         "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/hi-mr-ur.tzf.gz",
         "size": 31845599,
@@ -69,7 +71,7 @@ _LANG_TO_PACK = {
 
 
 class SpeechAgentError(RuntimeError):
-    """User-friendly error raised by Clango Intelligence Model."""
+    """User-friendly error raised by Clango Intelligence."""
 
 
 def get_models_dir() -> Path:
@@ -203,10 +205,10 @@ class ClangoSpeechAgent:
             return self._native_mod
         bin_path = _find_native_binary()
         if not bin_path:
-            raise SpeechAgentError("Clango Intelligence Model runtime is missing in this build.")
+            raise SpeechAgentError("Clango Intelligence runtime is missing in this build.")
         spec = importlib.util.spec_from_file_location("_native", str(bin_path))
         if spec is None or spec.loader is None:
-            raise SpeechAgentError("Could not initialize Clango Intelligence Model runtime.")
+            raise SpeechAgentError("Could not initialize Clango Intelligence runtime.")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         self._native_mod = mod
@@ -228,7 +230,7 @@ class ClangoSpeechAgent:
         tmp_out = dest.with_suffix(".tmp")
         try:
             if on_progress:
-                on_progress(0.02, f"Downloading Clango Intelligence Model ({info['label']})...")
+                on_progress(0.02, f"Downloading {info['label']}...")
             with requests.get(info["url"], stream=True, timeout=60, verify=_VERIFY_SSL) as resp:
                 resp.raise_for_status()
                 total = int(resp.headers.get("content-length") or info["size"] or 1)
@@ -260,7 +262,7 @@ class ClangoSpeechAgent:
             tmp_out.replace(dest)
             self._progress[key] = 1.0
             if on_progress:
-                on_progress(1.0, "Clango Intelligence Model ready offline.")
+                on_progress(1.0, "Clango Intelligence ready offline.")
             return dest
         except Exception as exc:
             if isinstance(exc, SpeechAgentError):
@@ -282,7 +284,7 @@ class ClangoSpeechAgent:
     ) -> str:
         key = _resolve_pack_key(language)
         if not self.is_runtime_available():
-            raise SpeechAgentError("Clango Intelligence Model runtime is not available on this build.")
+            raise SpeechAgentError("Clango Intelligence runtime is not available on this build.")
         self._download_pack_file("vad", on_progress=on_progress)
         self._download_pack_file(key, on_progress=on_progress)
         return key

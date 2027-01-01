@@ -183,7 +183,7 @@ class ClangoBridge:
                 },
             )
         )
-        # Pre-warm Clango Intelligence Model asynchronously for instant first dictation
+        # Pre-warm Clango Intelligence 1 asynchronously for responsive offline fallback
         try:
             from local_speech import get_speech_agent
 
@@ -513,10 +513,12 @@ class ClangoBridge:
             return
 
         self._processing = True
-        self._set_status("Transcribing & polishing...", "working", "Working")
+        self._set_status("Capturing complete — transcribing...", "working", "Transcribing")
         live_so_far = self._live_typed
         edit_sel = self._edit_sel
         hwnd, title, tkind = self._target_hwnd, self._target_title, self._target_kind
+        process_started = time.monotonic()
+        settle_target_sec = max(0.0, min(3.0, float(self._store.get("process_settle_ms", 1100) or 0) / 1000.0))
 
         def _worker() -> None:
             try:
@@ -528,10 +530,14 @@ class ClangoBridge:
                 for term in vocab[:45]:
                     if term and term not in hint_terms:
                         hint_terms.append(term)
+                # Step 1: Full-utterance transcription (never emits partial scrambled words)
                 raw = transcribe_audio(wav, self._store.config, prompt_hint=", ".join(hint_terms))
                 if not raw:
                     self._set_status("Ready to dictate", "", "Ready")
                     return
+
+                # Step 2: Format, polish, fix grammar/punctuation, and resolve Indian names before output
+                self._set_status("Formatting & polishing...", "working", "Polishing")
 
                 if edit_sel:
                     rewritten = edit_selected_text(edit_sel, raw, self._store.config, vocab)
@@ -568,6 +574,11 @@ class ClangoBridge:
                     final = self._dict.apply_custom_casing(cleaned, vocab, user_name=user_name)
                     insert_txt = final
                     kind = "dictation"
+
+                # Step 3: Calm settle buffer so output never dumps abruptly before full formatting finishes
+                elapsed_proc = time.monotonic() - process_started
+                if elapsed_proc < settle_target_sec:
+                    time.sleep(settle_target_sec - elapsed_proc)
 
                 if final:
                     self._store.set("last_dictation", final)
@@ -899,7 +910,7 @@ class ClangoBridge:
         self._store.save_config()
         return True
 
-    # Clango Speech Agent (Built-in Offline Speech Engine)
+    # Clango Intelligence (Offline Speech Engine Packs 1 & 2)
     def get_speech_agent_status(self) -> dict[str, Any]:
         try:
             from local_speech import get_speech_agent
@@ -925,9 +936,9 @@ class ClangoBridge:
                 )
                 self._emit(
                     "speech_pack_progress",
-                    {"progress": 1.0, "message": "Clango Intelligence Model is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
+                    {"progress": 1.0, "message": "Clango Intelligence is ready offline!", "done": True, "ok": True, "status": agent.get_status(target_lang)},
                 )
-                self._emit("toast", {"msg": "Clango Intelligence Model ready offline"})
+                self._emit("toast", {"msg": "Clango Intelligence ready offline"})
             except Exception as exc:
                 self._emit(
                     "speech_pack_progress",
