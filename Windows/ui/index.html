@@ -978,6 +978,238 @@
   .color-maker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
   .color-field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 650; color: var(--text-sec); }
   .color-field input[type="color"] { width: 100%; height: 36px; border-radius: 10px; border: 1px solid var(--glass-border); background: transparent; cursor: pointer; padding: 2px; }
+
+  /* =====================================================================
+     SOLID-COLOR NEUMORPHISM SYSTEM (Zero Glassmorphism, Zero Blur)
+     ===================================================================== */
+  :root, body, body[data-theme="cloud"], body[data-theme="frost"], body[data-theme="light"] {
+    --neo-bg: #E8ECF3;
+    --neo-dark: #C3CBD8;
+    --neo-light: #FFFFFF;
+    --neo-ink: #1C2130;
+    --neo-sec: #4A5268;
+    --neo-muted: #6C758C;
+    --accent: #6D4AFF;
+    --accent-bright: #5B38E6;
+    --accent-tint: #DED6FF;
+    --accent-border: #6D4AFF;
+    --accent-glow: rgba(109, 74, 255, 0.25);
+    --text: var(--neo-ink);
+    --text-sec: var(--neo-sec);
+    --text-muted: var(--neo-muted);
+    --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="obsidian"] {
+    --neo-bg: #1E222B; --neo-dark: #111419; --neo-light: #2B313E;
+    --neo-ink: #EEF2F7; --neo-sec: #AEB8CA; --neo-muted: #7F8AA0;
+    --accent: #7C4DFF; --accent-bright: #9E7BFF; --accent-tint: #2B2442; --accent-border: #7C4DFF;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="emerald"] {
+    --neo-bg: #16201D; --neo-dark: #0C1210; --neo-light: #202F2B;
+    --neo-ink: #EDF7F4; --neo-sec: #A8C7BE; --neo-muted: #75968D;
+    --accent: #10B981; --accent-bright: #34D399; --accent-tint: #15342B; --accent-border: #10B981;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="ocean"] {
+    --neo-bg: #161E29; --neo-dark: #0C1118; --neo-light: #202B3B;
+    --neo-ink: #ECF5FC; --neo-sec: #A9C2D9; --neo-muted: #7491AD;
+    --accent: #0EA5E9; --accent-bright: #38BDF8; --accent-tint: #132C40; --accent-border: #0EA5E9;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="violet"] {
+    --neo-bg: #1E1A2B; --neo-dark: #110F19; --neo-light: #2B253E;
+    --neo-ink: #F2EEFC; --neo-sec: #BEB2DB; --neo-muted: #8C7FAD;
+    --accent: #8B5CF6; --accent-bright: #A78BFA; --accent-tint: #2C2245; --accent-border: #8B5CF6;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="amber"] {
+    --neo-bg: #221C15; --neo-dark: #14100B; --neo-light: #30281E;
+    --neo-ink: #FAF3E8; --neo-sec: #D6C3AA; --neo-muted: #A38E72;
+    --accent: #F59E0B; --accent-bright: #FBBF24; --accent-tint: #3A2C14; --accent-border: #F59E0B;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="rose"] {
+    --neo-bg: #24181E; --neo-dark: #140D11; --neo-light: #34232B;
+    --neo-ink: #FCEEF2; --neo-sec: #D9B0BE; --neo-muted: #A87B8B;
+    --accent: #F43F5E; --accent-bright: #FB7185; --accent-tint: #3D1A25; --accent-border: #F43F5E;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+  body[data-theme="mono"] {
+    --neo-bg: #1F2227; --neo-dark: #121417; --neo-light: #2C3037;
+    --neo-ink: #F5F7FA; --neo-sec: #B9C0CC; --neo-muted: #848D9C;
+    --accent: #E2E8F0; --accent-bright: #FFFFFF; --accent-tint: #313640; --accent-border: #CBD5E1;
+    --text: var(--neo-ink); --text-sec: var(--neo-sec); --text-muted: var(--neo-muted); --bg-deep: var(--neo-bg);
+  }
+
+  /* Kill all glass orbs, grids, and blur everywhere */
+  .ambient, .orb, .glass::after { display: none !important; }
+  html, body, body[data-theme] {
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+  }
+  .header, .glass, .glass-emerald, .glass-soft, .nav-pills, .chip, .theme-btn,
+  .theme-popover, .sticky-bar, .wizard-card, .wizard-footer, .toast {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+    border: none !important;
+  }
+  .header {
+    margin: 14px 20px 0 !important;
+    border-radius: 20px !important;
+    box-shadow: 7px 7px 14px var(--neo-dark), -7px -7px 14px var(--neo-light) !important;
+  }
+  .glass, .glass-emerald {
+    border-radius: 22px !important;
+    box-shadow: 9px 9px 18px var(--neo-dark), -9px -9px 18px var(--neo-light) !important;
+    transform: none !important;
+  }
+  .glass-emerald {
+    border: 2px solid var(--accent) !important;
+  }
+  .glass-soft {
+    border-radius: 16px !important;
+    box-shadow: inset 4px 4px 8px var(--neo-dark), inset -4px -4px 8px var(--neo-light) !important;
+  }
+  .nav-pills {
+    border-radius: 999px !important;
+    padding: 5px !important;
+    box-shadow: inset 4px 4px 8px var(--neo-dark), inset -4px -4px 8px var(--neo-light) !important;
+  }
+  .nav-tab {
+    color: var(--neo-sec) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .nav-tab.active, .sub-tab.active {
+    background: var(--neo-bg) !important;
+    color: var(--accent) !important;
+    font-weight: 750 !important;
+    box-shadow: 4px 4px 8px var(--neo-dark), -4px -4px 8px var(--neo-light) !important;
+  }
+  .sub-tab {
+    background: var(--neo-bg) !important;
+    color: var(--neo-sec) !important;
+    border: none !important;
+    box-shadow: inset 3px 3px 6px var(--neo-dark), inset -3px -3px 6px var(--neo-light) !important;
+  }
+  .btn, .theme-btn {
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+    border: none !important;
+    box-shadow: 4px 4px 9px var(--neo-dark), -4px -4px 9px var(--neo-light) !important;
+  }
+  .btn:hover, .theme-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 6px 6px 12px var(--neo-dark), -6px -6px 12px var(--neo-light) !important;
+  }
+  .btn:active, .theme-btn:active {
+    transform: translateY(0);
+    box-shadow: inset 3px 3px 6px var(--neo-dark), inset -3px -3px 6px var(--neo-light) !important;
+  }
+  .btn-primary {
+    background: var(--accent) !important;
+    color: #FFFFFF !important;
+    box-shadow: 5px 5px 12px var(--neo-dark), -3px -3px 9px var(--neo-light) !important;
+  }
+  body[data-theme="mono"] .btn-primary { color: #16181C !important; }
+  .btn-emerald {
+    background: var(--accent-tint) !important;
+    color: var(--accent-bright) !important;
+    box-shadow: 4px 4px 8px var(--neo-dark), -4px -4px 8px var(--neo-light) !important;
+  }
+  .btn-danger {
+    background: #EF4444 !important;
+    color: #FFFFFF !important;
+  }
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: inset 4px 4px 8px var(--neo-dark), inset -4px -4px 8px var(--neo-light) !important;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--accent) !important;
+  }
+  select option {
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+  }
+  .keycap {
+    background: var(--neo-bg) !important;
+    color: var(--neo-ink) !important;
+    border: none !important;
+    box-shadow: 3px 3px 7px var(--neo-dark), -3px -3px 7px var(--neo-light) !important;
+  }
+  .keycap-accent {
+    color: var(--accent) !important;
+    border: 1.5px solid var(--accent) !important;
+  }
+  .chip {
+    border-radius: 999px !important;
+    box-shadow: 3px 3px 6px var(--neo-dark), -3px -3px 6px var(--neo-light) !important;
+  }
+  .chip-emerald {
+    background: var(--accent-tint) !important;
+    color: var(--accent-bright) !important;
+  }
+  .status-pill {
+    background: var(--neo-bg) !important;
+    color: var(--neo-sec) !important;
+    border: none !important;
+    box-shadow: inset 3px 3px 6px var(--neo-dark), inset -3px -3px 6px var(--neo-light) !important;
+  }
+  h1.hero-title {
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    -webkit-text-fill-color: var(--neo-ink) !important;
+    color: var(--neo-ink) !important;
+  }
+  .theme-popover {
+    border-radius: 18px !important;
+    padding: 10px !important;
+    box-shadow: 10px 10px 22px var(--neo-dark), -6px -6px 16px var(--neo-light) !important;
+    border: 1px solid var(--neo-dark) !important;
+  }
+  .theme-option { color: var(--neo-ink) !important; }
+  .theme-option:hover { background: var(--accent-tint) !important; }
+  .theme-option.active {
+    background: var(--accent-tint) !important;
+    color: var(--accent-bright) !important;
+  }
+  .sticky-bar {
+    border-radius: 18px !important;
+    box-shadow: 7px 7px 14px var(--neo-dark), -7px -7px 14px var(--neo-light) !important;
+  }
+  .wizard-card {
+    border-radius: 24px !important;
+    box-shadow: 14px 14px 28px var(--neo-dark), -10px -10px 22px var(--neo-light) !important;
+  }
+  .wizard-footer {
+    border-top: 1px solid var(--neo-dark) !important;
+  }
+  .toast {
+    border-radius: 14px !important;
+    background: var(--accent) !important;
+    color: #FFFFFF !important;
+    box-shadow: 6px 6px 14px var(--neo-dark) !important;
+  }
+  .toast.err {
+    background: #DC2626 !important;
+    color: #FFFFFF !important;
+  }
+  .toggle-slider {
+    background: var(--neo-bg) !important;
+    border: none !important;
+    box-shadow: inset 3px 3px 6px var(--neo-dark), inset -3px -3px 6px var(--neo-light) !important;
+  }
+  .toggle input:checked + .toggle-slider {
+    background: var(--accent) !important;
+    box-shadow: inset 2px 2px 4px rgba(0,0,0,0.22) !important;
+  }
 </style>
 </head>
 <body>
@@ -1327,7 +1559,8 @@
           <div class="setting-row"><div><div class="setting-title">Live free-form typing while holding</div><div class="setting-desc">Stream words into active cursor while holding shortcut.</div></div><label class="toggle"><input type="checkbox" id="cfg-live_typing_while_holding" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Global scope for tap-to-toggle</div><div class="setting-desc">Trigger hands-free toggle from any Windows app.</div></div><label class="toggle"><input type="checkbox" id="cfg-toggle_global_scope" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Fn lock awareness (laptops)</div><div class="setting-desc">Account for laptop Fn-Lock state on F-key hints.</div></div><label class="toggle"><input type="checkbox" id="cfg-fn_lock_aware" /><span class="toggle-slider"></span></label></div>
-          <div class="setting-row"><div><div class="setting-title">Show floating non-focusable pill</div><div class="setting-desc">WS_EX_NOACTIVATE recording indicator that never steals focus.</div></div><label class="toggle"><input type="checkbox" id="cfg-show_recording_pill" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Show floating non-focusable pill</div><div class="setting-desc">Drag it anywhere — it snaps neatly to 6 screen zones (never steals focus).</div></div><label class="toggle"><input type="checkbox" id="cfg-show_recording_pill" /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><div class="setting-title">Floating pill position</div><div class="setting-desc">Choose a fixed snap zone (or simply drag the pill on your desktop).</div></div><select id="cfg-pill_position" style="width:170px;" onchange="api().set_config_key('pill_position', this.value)"><option value="top-left">Top Left</option><option value="top-center">Top Center</option><option value="top-right">Top Right</option><option value="bottom-left">Bottom Left</option><option value="bottom-center">Bottom Center</option><option value="bottom-right">Bottom Right</option></select></div>
           <div class="setting-row"><div><div class="setting-title">Insertion method</div><div class="setting-desc">Automatic uses Unicode typing for short phrases and clipboard for long blocks.</div></div><select id="cfg-insertion_method" style="width:170px;"><option value="automatic">Automatic</option><option value="clipboard">Clipboard paste</option><option value="typing">Simulated typing</option></select></div>
           <div class="setting-row"><div><div class="setting-title">Return to the original field</div><div class="setting-desc">Opt-in focus restoration when inserting text.</div></div><label class="toggle"><input type="checkbox" id="cfg-return_to_original_field" /><span class="toggle-slider"></span></label></div>
           <div class="setting-row"><div><div class="setting-title">Preserve clipboard after paste</div><div class="setting-desc">Restore your previous clipboard contents after insertion.</div></div><label class="toggle"><input type="checkbox" id="cfg-preserve_clipboard" /><span class="toggle-slider"></span></label></div>
@@ -1638,58 +1871,60 @@ function renderHeroKeycaps() {
 }
 
 const THEME_LIST = [
-  { id: 'frost', label: 'Violet Frost', color: '#7C4DFF' },
-  { id: 'emerald', label: 'Emerald Glass', color: '#10B981' },
-  { id: 'ocean', label: 'Ocean Blue', color: '#0EA5E9' },
-  { id: 'violet', label: 'Royal Violet', color: '#8B5CF6' },
-  { id: 'amber', label: 'Amber Sunset', color: '#F59E0B' },
-  { id: 'rose', label: 'Rose Quartz', color: '#F43F5E' },
-  { id: 'mono', label: 'Minimal Mono', color: '#CBD5E1' },
-  { id: 'light', label: 'Light Frost', color: '#F8FAFC' },
-  { id: 'custom', label: 'Custom', color: '#7C4DFF' },
+  { id: 'cloud', label: 'Soft Cloud', color: '#6D4AFF' },
+  { id: 'obsidian', label: 'Obsidian Clay', color: '#1E222B' },
+  { id: 'emerald', label: 'Emerald Soft', color: '#10B981' },
+  { id: 'ocean', label: 'Ocean Soft', color: '#0EA5E9' },
+  { id: 'violet', label: 'Violet Soft', color: '#8B5CF6' },
+  { id: 'amber', label: 'Amber Soft', color: '#F59E0B' },
+  { id: 'rose', label: 'Rose Soft', color: '#F43F5E' },
+  { id: 'mono', label: 'Mono Soft', color: '#64748B' },
+  { id: 'custom', label: 'Custom', color: '#6D4AFF' },
 ];
 
 function _hexToRgb(hex) {
-  const h = String(hex || '#7C4DFF').replace('#', '').trim();
+  const h = String(hex || '#6D4AFF').replace('#', '').trim();
   const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
   const n = parseInt(full, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+function _shadeHex(hex, delta) {
+  const [r, g, b] = _hexToRgb(hex);
+  const cl = v => Math.max(0, Math.min(255, Math.round(v + delta)));
+  return '#' + [cl(r), cl(g), cl(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
 
 function applyCustomThemeVars(ct) {
-  const accent = (ct && ct.accent) || '#7C4DFF';
-  const fallback = (ct && ct.fallback) || '#F7F4FF';
-  const ink = (ct && ct.ink) || '#19181B';
+  const accent = (ct && ct.accent) || '#6D4AFF';
+  const bg = (ct && (ct.bg || ct.fallback)) || '#E8ECF3';
+  const ink = (ct && ct.ink) || '#1C2130';
   const [ar, ag, ab] = _hexToRgb(accent);
-  const [fr, fg, fb] = _hexToRgb(fallback);
-  const [ir, ig, ib] = _hexToRgb(ink);
   const root = document.body.style;
   root.setProperty('--accent', accent);
   root.setProperty('--accent-bright', accent);
-  root.setProperty('--accent-glow', `rgba(${ar}, ${ag}, ${ab}, .28)`);
-  root.setProperty('--accent-tint', `rgba(${ar}, ${ag}, ${ab}, .14)`);
-  root.setProperty('--accent-border', `rgba(${ar}, ${ag}, ${ab}, .40)`);
-  root.setProperty('--glass-fallback', fallback);
-  root.setProperty('--glass-tint', `rgba(${fr}, ${fg}, ${fb}, .60)`);
-  root.setProperty('--glass-ink', ink);
-  root.setProperty('--bg-deep', fallback);
+  root.setProperty('--accent-tint', `rgba(${ar}, ${ag}, ${ab}, 0.14)`);
+  root.setProperty('--accent-border', accent);
+  root.setProperty('--neo-bg', bg);
+  root.setProperty('--neo-dark', _shadeHex(bg, -34));
+  root.setProperty('--neo-light', _shadeHex(bg, 26));
+  root.setProperty('--neo-ink', ink);
+  root.setProperty('--bg-deep', bg);
   root.setProperty('--text', ink);
-  root.setProperty('--glass-shadow', `0 0 0 1px rgba(${ir}, ${ig}, ${ib}, .08), 0 1px 2px rgba(${ir}, ${ig}, ${ib}, .06), 0 24px 48px -16px rgba(${ar}, ${ag}, ${ab}, .28)`);
   const aEl = document.getElementById('cm-accent'); if (aEl) aEl.value = accent;
-  const fEl = document.getElementById('cm-fallback'); if (fEl) fEl.value = fallback;
+  const fEl = document.getElementById('cm-fallback'); if (fEl) fEl.value = bg;
   const iEl = document.getElementById('cm-ink'); if (iEl) iEl.value = ink;
 }
 
 function clearCustomThemeVars() {
   const root = document.body.style;
-  ['--accent','--accent-bright','--accent-glow','--accent-tint','--accent-border','--glass-fallback','--glass-tint','--glass-ink','--bg-deep','--text','--glass-shadow'].forEach(p => root.removeProperty(p));
+  ['--accent','--accent-bright','--accent-tint','--accent-border','--neo-bg','--neo-dark','--neo-light','--neo-ink','--bg-deep','--text'].forEach(p => root.removeProperty(p));
 }
 
 function previewCustomTheme() {
   const ct = {
-    accent: document.getElementById('cm-accent')?.value || '#7C4DFF',
-    fallback: document.getElementById('cm-fallback')?.value || '#F7F4FF',
-    ink: document.getElementById('cm-ink')?.value || '#19181B',
+    accent: document.getElementById('cm-accent')?.value || '#6D4AFF',
+    bg: document.getElementById('cm-fallback')?.value || '#E8ECF3',
+    ink: document.getElementById('cm-ink')?.value || '#1C2130',
   };
   STATE.config.custom_theme = ct;
   document.body.dataset.theme = 'custom';
@@ -1709,8 +1944,8 @@ async function saveCustomTheme() {
 
 async function resetCustomTheme() {
   clearCustomThemeVars();
-  STATE.config.custom_theme = { accent: '#7C4DFF', fallback: '#F7F4FF', ink: '#19181B' };
-  applyTheme('frost', true);
+  STATE.config.custom_theme = { accent: '#6D4AFF', bg: '#E8ECF3', ink: '#1C2130' };
+  applyTheme('cloud', true);
 }
 
 function openCustomColorMaker() {
@@ -1721,10 +1956,10 @@ function openCustomColorMaker() {
 }
 
 function applyTheme(themeId, persist = false) {
-  const id = THEME_LIST.some(t => t.id === themeId) ? themeId : 'frost';
+  const id = THEME_LIST.some(t => t.id === themeId) ? themeId : 'cloud';
   if (id === 'custom') {
     document.body.dataset.theme = 'custom';
-    applyCustomThemeVars(STATE.config.custom_theme || { accent: '#7C4DFF', fallback: '#F7F4FF', ink: '#19181B' });
+    applyCustomThemeVars(STATE.config.custom_theme || { accent: '#6D4AFF', bg: '#E8ECF3', ink: '#1C2130' });
   } else {
     clearCustomThemeVars();
     document.body.dataset.theme = id;
@@ -1783,7 +2018,7 @@ function cycleTheme() {
 
 function hydrateUI() {
   const c = STATE.config;
-  applyTheme(c.theme || 'frost', false);
+  applyTheme(c.theme || 'cloud', false);
   const noKey = (c.provider === 'groq' || c.provider === 'openai') && !(c.api_key || '').trim();
   const speechEngine = c.speech_engine || 'local';
   document.getElementById('api-banner').style.display = (noKey && speechEngine === 'cloud') ? 'flex' : 'none';
@@ -1802,7 +2037,7 @@ function hydrateUI() {
     if (uname) { greet.textContent = `Welcome back, ${uname}`; greet.style.display = 'block'; }
     else { greet.style.display = 'none'; }
   }
-  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
+  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','request_timeout_sec','insertion_method','pill_position','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language','glass_opacity'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
     if (el && c[k] !== undefined) el.value = c[k];
   });
@@ -2549,7 +2784,7 @@ async function openFolder(which) { await api().open_folder(which); }
 
 async function saveSettings() {
   const c = STATE.config;
-  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','insertion_method','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language'].forEach(k => {
+  ['user_name','provider','speech_engine','api_key','base_url','transcription_model','cleanup_model','cleanup_engine','insertion_method','pill_position','edit_mode_trigger','cleanup_prompt','edit_prompt','meetings_summary_prompt','language'].forEach(k => {
     const el = document.getElementById('cfg-' + k);
     if (el) c[k] = el.value;
   });
@@ -2729,32 +2964,7 @@ async function downloadSpeechPack() {
   try { await api().download_speech_pack(lang); } catch (e) { if (btn) btn.disabled = false; }
 }
 
-/* Spatial Glass UI subtle pointer specular spotlight & micro-tilt */
-(function initSpatialEffects() {
-  document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest('.glass');
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    card.style.setProperty('--mx', x.toFixed(1) + '%');
-    card.style.setProperty('--my', y.toFixed(1) + '%');
-    // Only apply gentle 3D tilt on non-editing hero card
-    if (card.classList.contains('glass-emerald') && !e.target.closest('input,textarea,select,button')) {
-      const rx = ((y - 50) / 50) * -1.4;
-      const ry = ((x - 50) / 50) * 1.4;
-      card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    } else if (card.style.transform) {
-      card.style.transform = '';
-    }
-  }, { passive: true });
-  document.addEventListener('pointerout', (e) => {
-    const card = e.target.closest('.glass-emerald');
-    if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
-      card.style.transform = '';
-    }
-  }, { passive: true });
-})();
+/* Solid Neumorphism: zero glass blur / 3D tilt overhead for instant UI responsiveness */
 
 initApp();
 </script>

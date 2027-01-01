@@ -68,6 +68,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "live_typing_while_holding": False,
     "live_words_preview": False,
     "show_recording_pill": True,
+    "pill_position": "bottom-center",  # top-left | top-center | top-right | bottom-left | bottom-center | bottom-right
     "insertion_method": "automatic",  # automatic | clipboard | typing
     "return_to_original_field": False,
     "preserve_clipboard": True,
@@ -95,16 +96,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # Prompts
     "cleanup_prompt": DEFAULT_CLEANUP_PROMPT,
     "edit_prompt": DEFAULT_EDIT_PROMPT,
-    # Advanced & Glass UI
-    "theme": "frost",  # frost | emerald | ocean | violet | amber | rose | mono | light | custom
+    # Advanced & Solid Neumorphism UI
+    "theme": "cloud",  # cloud | obsidian | emerald | ocean | violet | amber | rose | mono | custom
     "custom_theme": {
-        "accent": "#7C4DFF",
-        "fallback": "#F7F4FF",
-        "ink": "#19181B",
-        "mode": "light",
+        "accent": "#6D4AFF",
+        "bg": "#E8ECF3",
+        "ink": "#1C2130",
     },
-    "glass_ui_enabled": True,
-    "glass_opacity": 0.94,
+    "glass_ui_enabled": False,
+    "glass_opacity": 1.0,
     "language": "en",
     "minimize_to_tray_on_close": False,
     "last_dictation": "",

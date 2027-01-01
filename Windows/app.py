@@ -205,7 +205,9 @@ class ClangoBridge:
         if self._store.get("show_recording_pill", True):
             self._floating_bar.start(
                 str(self._store.get("shortcut_hold", "Ctrl+Shift+Space")),
-                theme=str(self._store.get("theme", "emerald")),
+                theme=str(self._store.get("theme", "cloud")),
+                position=str(self._store.get("pill_position", "bottom-center")),
+                on_position_change=self._save_pill_position,
             )
 
     def _on_loaded(self) -> None:
@@ -239,6 +241,10 @@ class ClangoBridge:
                 time.sleep(0.06)
             else:
                 time.sleep(0.25)
+
+    def _save_pill_position(self, pos: str) -> None:
+        self._store.set("pill_position", str(pos))
+        self._store.save_config()
 
     def _emit(self, evt: str, payload: Any) -> None:
         if self._window is None or self._quitting:
@@ -513,7 +519,8 @@ class ClangoBridge:
                     return
 
                 if edit_sel:
-                    final = edit_selected_text(edit_sel, raw, self._store.config, vocab)
+                    rewritten = edit_selected_text(edit_sel, raw, self._store.config, vocab)
+                    final = self._dict.apply_custom_casing(rewritten, vocab)
                     kind = "edit"
                     insert_txt = final
                 elif self._store.get("visual_triggers_enabled", True) and (
@@ -778,6 +785,8 @@ class ClangoBridge:
         self._store.save_config()
         if key == "theme" and self._store.get("show_recording_pill", True):
             self._floating_bar.set_theme(str(value))
+        elif key == "pill_position" and self._store.get("show_recording_pill", True):
+            self._floating_bar.set_position(str(value))
         return True
 
     def save_full_config(self, cfg: dict[str, Any]) -> bool:

@@ -133,6 +133,14 @@ def _wav_to_float32_pcm16k(wav_bytes: bytes) -> bytes:
         x_new = np.linspace(0.0, 1.0, num=new_len, endpoint=False)
         audio = np.interp(x_new, x_old, audio).astype(np.float32)
 
+    # Remove DC offset & gently normalize quiet laptop mics (capped at 8x gain so silence stays quiet)
+    if audio.size > 0:
+        audio = audio - float(np.mean(audio))
+        peak = float(np.max(np.abs(audio)))
+        if 0.008 < peak < 0.72:
+            gain = min(8.0, 0.85 / peak)
+            audio = np.clip(audio * gain, -0.98, 0.98)
+
     return np.ascontiguousarray(audio, dtype="<f4").tobytes()
 
 

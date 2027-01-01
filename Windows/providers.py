@@ -607,13 +607,31 @@ def local_cleanup_fallback(raw_text: str) -> str:
     # 0. Apply explicit spoken punctuation marks first
     text = apply_spoken_punctuation(text)
 
-    # 1. Remove hesitation fillers & stuttered duplicate words ("the the", "I I")
+    # 1. Remove hesitation fillers & stuttered duplicate words ("the the", "please please", "to to")
     text = re.sub(r"\b(um+|uh+|er+|ah+|hmm+)\b[,\s]*", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(you know|basically|literally|sort of|kind of)\b[,\s]*", " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"\b(the|a|an|i|we|you|to|and|is|are|was|my|our|in|on|at)\s+\1\b", r"\1", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b([a-z]+)\s+\1\b", r"\1", text, flags=re.IGNORECASE)
     # Remove filler 'like' only when surrounded by pauses/commas or after pronouns/auxiliaries
     text = re.sub(r"(?:,\s*|\s+)\blike\b(?:,\s*|\s+)(?=(?:send|buy|bring|meet|go|make|do|the|a|an|my|this|that|to|for|we|i)\b)", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"[ \t]{2,}", " ", text).strip(" ,")
+
+    # 1b. Fix common offline ASR number / preposition mishears ("evalveyanum" -> "eleven", "8" -> "at" in context)
+    asr_word_fixes = [
+        (r"\b(?:evalveyanum|evalveanum|elevean|elaven|elven|aleven|elevin|elevn)\b", "eleven"),
+        (r"\b(?:twelv|twelf|twalve)\b", "twelve"),
+        (r"\b(?:thirtin|therteen)\b", "thirteen"),
+        (r"\b(?:fiftin|fefteen)\b", "fifteen"),
+        (r"\b(?:twenti|twanty)\b", "twenty"),
+        # "8" / "eight" misheard instead of "at" right after verbs/nouns before time or location
+        (
+            r"\b(meet|meeting|arrive|arriving|arrived|call|stay|staying|sit|sitting|look|looking|work|working|start|starting|starts|back|be|am|is|are|was|were|lunch|dinner|breakfast|home|sleep)\s+(?:8|eight)\s+(?=(?:\d{1,2}(?::\d{2})?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|the|my|our|your|his|her|home|work|office|school|college|station|airport|all|least|most|last|once|this|that|today|tomorrow)\b)",
+            r"\1 at ",
+        ),
+        (r"\b(?:8|eight)\s+(the\s+(?:office|home|moment|same|top|bottom|end|start|station|airport|desk))\b", r"at \1"),
+        (r"\b(?:8|eight)\s+(least|most|once|last|first|all|present|night|noon|midnight)\b", r"at \1"),
+    ]
+    for pat, repl in asr_word_fixes:
+        text = re.sub(pat, repl, text, flags=re.IGNORECASE)
 
     # 2. Resolve mid-sentence retractions / self-corrections
     text = _resolve_self_corrections(text)
@@ -653,8 +671,20 @@ def local_cleanup_fallback(raw_text: str) -> str:
             body += "."
         return f"Subject: {subj}\n\n{body}"
 
-    # 3. Clean standalone 'i', a/an agreement, contractions, common speech/spelling typos, and times
+    # 3. Clean standalone 'i', missing connecting words, a/an agreement, contractions, typos, and times
     text = re.sub(r"\bi\b", "I", text)
+    # Insert missing auxiliaries ("I going" -> "I am going", "we ready" -> "we are ready")
+    text = re.sub(r"\bI\s+(?=(?:going|coming|working|sending|building|fixing|making|writing|calling|running|ready|happy|late|here|there|busy|free|done|sorry|sure|back)\b)", "I am ", text)
+    text = re.sub(r"\b(we|they|you)\s+(?=(?:going|coming|working|sending|building|fixing|making|writing|calling|running|ready|happy|late|here|there|busy|free|done|back)\b)", r"\1 are ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(he|she|it)\s+(?=(?:going|coming|working|sending|building|fixing|making|writing|calling|running|ready|happy|late|here|there|busy|free|done|back|working)\b)", r"\1 is ", text, flags=re.IGNORECASE)
+    # Insert missing 'to' ("I need finish" -> "I need to finish", "want buy" -> "want to buy")
+    text = re.sub(r"\b(need|want|wants|wanted|plan|plans|planned|try|trying|tried|going|forgot|remember)\s+(?=(?:send|finish|buy|bring|call|email|write|schedule|book|review|check|update|fix|make|build|meet|go|start|stop|open|close|share|submit|clean|test|push|install|download|eat|sleep)\b)", r"\1 to ", text, flags=re.IGNORECASE)
+    # Insert missing 'at' before clock times and 'on' before weekdays
+    text = re.sub(r"\b(meet|meeting|call|start|starts|arrive|leave|due|join)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\b", r"\1 at \2", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(meet|meeting|call|review|schedule|launch|deadline|due|submit|ship)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", r"\1 on \2", text, flags=re.IGNORECASE)
+    # Insert missing article before common bare singular objects after imperative verbs
+    text = re.sub(r"\b(send|share|review|check|open|close|update|finish|attach|submit)\s+(report|file|deck|email|document|doc|link|pdf|presentation|invoice|draft|summary|update|bug|app|code)\b(?!\s+(?:file|folder|link|is|was))", lambda m: f"{m.group(1)} {'an' if m.group(2).lower() in ('email','invoice','update','app') else 'the'} {m.group(2)}", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(schedule|book|plan|create|write)\s+(meeting|call|flight|ticket|room|appointment|table|chart|note|letter|story|message)\b", r"\1 a \2", text, flags=re.IGNORECASE)
     text = re.sub(r"\ba\s+(?=(?:email|apple|hour|update|idea|issue|item|option|answer|event|order|example|important|urgent|extra)\b)", "an ", text, flags=re.IGNORECASE)
     grammar_fixes = [
         (r"\bdont\b", "don't"),
@@ -710,6 +740,7 @@ def local_cleanup_fallback(raw_text: str) -> str:
     # Add light natural commas after introductory words
     text = re.sub(r"^(however|therefore|meanwhile|finally|actually|overall|basically|additionally|moreover)\s+(?!,)", lambda m: m.group(1).title() + ", ", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(\d{1,2})\s*(a\.?m\.?|p\.?m\.?)\b", lambda m: f"{m.group(1)} {m.group(2).replace('.', '').upper()}", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", lambda m: m.group(1).title(), text, flags=re.IGNORECASE)
 
     # 4. Smart spoken structured lists: "first ... second ... third ..." OR "point one ... point two ..." OR "step one ..."
     if re.search(r"\b(number one|first(?:ly)?|point one|point 1|step one|step 1)\b", text, re.IGNORECASE) and re.search(
@@ -947,13 +978,56 @@ def edit_selected_text(
     config: dict[str, Any],
     vocab_terms: list[str] | None = None,
 ) -> str:
-    """Rewrite selected text according to a spoken instruction."""
+    """Rewrite selected text according to a spoken instruction — OR overwrite cleanly offline
+    with zero API errors when no cloud key is configured or offline mode is active."""
+    spoken = (instruction or "").strip()
+    if not spoken:
+        return selected_text
+
+    def _offline_edit() -> str:
+        low = spoken.lower()
+        sel = selected_text.strip()
+        if any(k in low for k in ("uppercase", "all caps", "capital letters")):
+            return sel.upper()
+        if any(k in low for k in ("lowercase", "small letters")):
+            return sel.lower()
+        if any(k in low for k in ("make this shorter", "make it shorter", "shorten", "concise", "brief")):
+            sents = re.split(r"(?<=[.!?])\s+", sel)
+            return local_cleanup_fallback(sents[0]) if sents else local_cleanup_fallback(sel)
+        if any(k in low for k in ("fix grammar", "fix punctuation", "polish this", "clean this up", "rewrite this", "proofread")):
+            return local_cleanup_fallback(sel)
+        if any(k in low for k in ("bullet list", "make bullets", "as bullets")):
+            parts = [p.strip(" ,.") for p in re.split(r"[.;\n]+|,\s*(?:and\s+)?", sel) if p.strip(" ,.")]
+            return "\n".join(f"- {p[0].upper() + p[1:]}" for p in parts) if parts else sel
+        if any(k in low for k in ("numbered list", "number this", "as numbers")):
+            parts = [p.strip(" ,.") for p in re.split(r"[.;\n]+|,\s*(?:and\s+)?", sel) if p.strip(" ,.")]
+            return "\n".join(f"{i + 1}) {p[0].upper() + p[1:]}" for i, p in enumerate(parts)) if parts else sel
+        if "formal letter" in low:
+            return format_letter_local(sel, style="formal", sender=str(config.get("user_name", "")))
+        if "informal letter" in low:
+            return format_letter_local(sel, style="informal", sender=str(config.get("user_name", "")))
+        if "story mode" in low or "as a story" in low:
+            return format_story_local(sel)
+        # Default: overwrite selected text directly with the user's new spoken words!
+        return local_cleanup_fallback(spoken)
+
+    speech_engine = str(config.get("speech_engine", "local")).strip().lower()
+    cleanup_engine = str(config.get("cleanup_engine", "builtin")).strip().lower()
+    api_key = str(config.get("api_key", "")).strip()
+    provider = str(config.get("provider", "groq")).strip().lower()
+
+    if speech_engine == "local" or cleanup_engine == "builtin" or (provider in ("groq", "openai") and not api_key):
+        return _offline_edit()
+
     sys_prompt = str(config.get("edit_prompt", "")).strip()
     if vocab_terms:
         sys_prompt += "\n\nCustom vocabulary:\n- " + "\n- ".join(vocab_terms[:100])
-    user_msg = f"Selected text:\n{selected_text}\n\nInstruction:\n{instruction}"
-    result = chat_completion(sys_prompt, user_msg, config, temperature=0.2)
-    return result.strip() or selected_text
+    user_msg = f"Selected text:\n{selected_text}\n\nInstruction:\n{spoken}"
+    try:
+        result = chat_completion(sys_prompt, user_msg, config, temperature=0.2)
+        return result.strip() or _offline_edit()
+    except Exception:
+        return _offline_edit()
 
 
 DEFAULT_ENHANCE_PROMPT = """You are Clango's Elite Text Enhancer.
