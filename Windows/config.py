@@ -188,6 +188,13 @@ class ConfigStore:
         if isinstance(loaded, dict) and not loaded.get("rate_limit_safe_v1", False):
             merged["live_typing_while_holding"] = False
             merged["rate_limit_safe_v1"] = True
+        # One-time accuracy migration: earlier v1.2.0 builds forced speech_engine="local" / cleanup_engine="builtin"
+        # even when users had a Groq API key. Restore high-accuracy Auto + AI grammar when a key is present.
+        if isinstance(loaded, dict) and not loaded.get("accuracy_v12_migrated", False):
+            if str(merged.get("api_key", "")).strip():
+                merged["speech_engine"] = "auto"
+                merged["cleanup_engine"] = "llm"
+            merged["accuracy_v12_migrated"] = True
         try:
             merged["live_chunk_sec"] = max(6.0, float(merged.get("live_chunk_sec", 6.0) or 6.0))
         except Exception:

@@ -133,13 +133,15 @@ def _wav_to_float32_pcm16k(wav_bytes: bytes) -> bytes:
         x_new = np.linspace(0.0, 1.0, num=new_len, endpoint=False)
         audio = np.interp(x_new, x_old, audio).astype(np.float32)
 
-    # Remove DC offset & apply gentle clipping-safe gain ONLY on genuinely quiet mics
+    # Remove DC offset, apply gentle clipping-safe gain, and pad 0.35s silence for clean VAD/end-of-word decode
     if audio.size > 0:
         audio = audio - float(np.mean(audio))
         peak = float(np.max(np.abs(audio)))
         if 0.01 < peak < 0.35:
             gain = min(4.0, 0.70 / peak)
             audio = np.clip(audio * gain, -0.96, 0.96)
+        pad = np.zeros(2400, dtype=np.float32)  # 0.15s extra guard at 16 kHz
+        audio = np.concatenate([pad, audio, pad], axis=0)
 
     return np.ascontiguousarray(audio, dtype="<f4").tobytes()
 
@@ -319,9 +321,12 @@ class ClangoSpeechAgent:
         if not pcm:
             return ""
 
+        # Feed clean 1-second float32 chunks matching the runtime's streaming buffer expectations
+        chunk_bytes = 16000 * 4
+        chunks = [pcm[i : i + chunk_bytes] for i in range(0, len(pcm), chunk_bytes)]
         with self._lock:
             model = self._get_model(pack_key)
-            pieces = model.transcribe(iter([pcm]), [lang_code], None)
+            pieces = model.transcribe(iter(chunks), [lang_code], None)
 
         out_words: list[str] = []
         for piece in pieces or ():

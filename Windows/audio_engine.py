@@ -37,32 +37,114 @@ def friendly_mic_error(exc: Exception | str) -> str:
     return f"Microphone error: {msg}"
 
 
+def _hostapi_priority(dev_hostapi_name: str) -> int:
+    low = (dev_hostapi_name or "").lower()
+    if "wasapi" in low:
+        return 0
+    if "directsound" in low:
+        return 1
+    if "wdm" in low:
+        return 2
+    return 3  # MME last (lowest quality internal resampler)
+
+
+def _best_default_input_index() -> Optional[int]:
+    """Pick the cleanest Windows input device (prefer WASAPI / DirectSound over legacy MME)."""
+    if sd is None:
+        return None
+    try:
+        hostapis = sd.query_hostapis()
+        raw = sd.query_devices()
+        try:
+            default_in = sd.default.device[0]
+        except Exception:
+            default_in = None
+        default_name = ""
+        if default_in is not None and 0 <= int(default_in) < len(raw):
+            default_name = str(raw[int(default_in)].get("name", "")).strip().lower()
+        # Match MME's truncated 31-char name against full WASAPI/DirectSound names!
+        prefix = default_name[:18] if default_name else ""
+        candidates: list[tuple[int, int, int]] = []
+        for idx, dev in enumerate(raw):
+            if int(dev.get("max_input_channels", 0)) <= 0:
+                continue
+            name = str(dev.get("name", "")).strip().lower()
+            if "sound mapper" in name or "primary sound capture" in name:
+                continue
+            ha_idx = int(dev.get("hostapi", 0))
+            ha_name = str(hostapis[ha_idx].get("name", "")) if 0 <= ha_idx < len(hostapis) else ""
+            name_match = 0 if (prefix and name.startswith(prefix)) else 1
+            candidates.append((name_match, _hostapi_priority(ha_name), idx))
+        if candidates:
+            candidates.sort()
+            return candidates[0][2]
+    except Exception:
+        pass
+    return None
+
+
+def _resample_to_16k(audio: np.ndarray, src_rate: int, dst_rate: int = 16000) -> np.ndarray:
+    """High-quality anti-aliased resampling to 16 kHz mono float32 (no MME distortion!)."""
+    if audio.size == 0 or src_rate == dst_rate:
+        return audio.astype(np.float32, copy=False)
+    # Apply gentle low-pass windowed-sinc filter before downsampling to prevent aliasing!
+    if src_rate > dst_rate:
+        cutoff = 0.45 * (dst_rate / float(src_rate))  # slightly below Nyquist
+        num_taps = 63
+        mid = num_taps // 2
+        n = np.arange(num_taps) - mid
+        h = np.sinc(2.0 * cutoff * n) * np.blackman(num_taps)
+        h = h / np.sum(h)
+        audio = np.convolve(audio, h.astype(np.float32), mode="same")
+    new_len = max(1, int(round(audio.size * (dst_rate / float(src_rate)))))
+    x_old = np.linspace(0.0, 1.0, num=audio.size, endpoint=False)
+    x_new = np.linspace(0.0, 1.0, num=new_len, endpoint=False)
+    return np.interp(x_new, x_old, audio).astype(np.float32)
+
+
 def list_input_devices() -> list[tuple[Optional[int], str]]:
-    """Return list of (device_index, display_name) for available input devices."""
+    """Return list of (device_index, display_name) preferring WASAPI / DirectSound over MME."""
     devices: list[tuple[Optional[int], str]] = [(None, "System Default")]
     if sd is None:
         return devices
     try:
+        hostapis = sd.query_hostapis()
         raw = sd.query_devices()
-        seen_names: set[str] = set()
+        ranked: list[tuple[int, int, str]] = []
         for idx, dev in enumerate(raw):
-            if int(dev.get("max_input_channels", 0)) > 0:
-                name = str(dev.get("name", f"Device {idx}")).strip()
-                # Keep default host API duplicates clean
-                if name in seen_names:
-                    continue
-                seen_names.add(name)
-                devices.append((idx, name))
+            if int(dev.get("max_input_channels", 0)) <= 0:
+                continue
+            name = str(dev.get("name", f"Device {idx}")).strip()
+            low = name.lower()
+            if "sound mapper" in low or "primary sound capture" in low:
+                continue
+            ha_idx = int(dev.get("hostapi", 0))
+            ha_name = str(hostapis[ha_idx].get("name", "")) if 0 <= ha_idx < len(hostapis) else ""
+            ranked.append((_hostapi_priority(ha_name), idx, name))
+        ranked.sort()
+        seen_prefixes: set[str] = set()
+        for _prio, idx, name in ranked:
+            key = name.lower()[:22]
+            if key in seen_prefixes:
+                continue
+            seen_prefixes.add(key)
+            devices.append((idx, name))
     except Exception:
         pass
     return devices
 
 
-def pcm_to_wav_bytes(audio_float32: np.ndarray, sample_rate: int = 16000) -> bytes:
-    """Encode mono float32 numpy array [-1, 1] into 16-bit PCM WAV bytes in memory."""
+def pcm_to_wav_bytes(audio_float32: np.ndarray, sample_rate: int = 16000, pad_silence_sec: float = 0.0) -> bytes:
+    """Encode mono float32 numpy array [-1, 1] into 16-bit PCM WAV bytes with optional silence padding."""
     if audio_float32.size == 0:
         return b""
-    clipped = np.clip(audio_float32.reshape(-1), -1.0, 1.0)
+    samples = audio_float32.reshape(-1).astype(np.float32, copy=False)
+    if pad_silence_sec > 0:
+        pad_n = max(0, int(round(pad_silence_sec * sample_rate)))
+        if pad_n > 0:
+            z = np.zeros(pad_n, dtype=np.float32)
+            samples = np.concatenate([z, samples, z], axis=0)
+    clipped = np.clip(samples, -1.0, 1.0)
     int16 = (clipped * 32767.0).astype(np.int16)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf:
@@ -78,6 +160,7 @@ class AudioRecorder:
 
     def __init__(self, sample_rate: int = 16000) -> None:
         self.sample_rate = sample_rate
+        self._capture_rate = 16000
         self._lock = threading.Lock()
         self._frames: list[np.ndarray] = []
         self._stream: Optional[object] = None
@@ -134,35 +217,41 @@ class AudioRecorder:
             self._frames = []
             self._level = 0.0
 
-        try:
-            self._stream = sd.InputStream(
-                samplerate=self.sample_rate,
-                channels=1,
-                dtype="float32",
-                device=device_index,
-                blocksize=1024,
-                callback=self._callback,
-            )
-            self._stream.start()
-        except Exception as exc:
-            # Fallback to system default device if specific device failed
-            if device_index is not None:
-                try:
-                    self._stream = sd.InputStream(
-                        samplerate=self.sample_rate,
-                        channels=1,
-                        dtype="float32",
-                        device=None,
-                        blocksize=1024,
-                        callback=self._callback,
-                    )
-                    self._stream.start()
-                except Exception as exc2:
-                    self._stream = None
-                    return False, friendly_mic_error(exc2)
-            else:
+        # Open the cleanest device (prefer WASAPI/DirectSound) at its NATIVE sample rate
+        # and downsample cleanly to 16 kHz with an anti-aliased low-pass filter!
+        target_idx = device_index if device_index is not None else _best_default_input_index()
+        open_attempts: list[tuple[Optional[int], int]] = []
+        if target_idx is not None:
+            try:
+                dev_info = sd.query_devices(target_idx)
+                native_sr = int(round(float(dev_info.get("default_samplerate", 48000) or 48000)))
+                open_attempts.append((target_idx, native_sr))
+            except Exception:
+                open_attempts.append((target_idx, self.sample_rate))
+        open_attempts.append((None, self.sample_rate))
+
+        last_exc: Optional[Exception] = None
+        self._stream = None
+        for dev_i, sr in open_attempts:
+            try:
+                self._capture_rate = sr
+                stream = sd.InputStream(
+                    samplerate=sr,
+                    channels=1,
+                    dtype="float32",
+                    device=dev_i,
+                    blocksize=max(512, int(round(sr * 0.032))),
+                    callback=self._callback,
+                )
+                stream.start()
+                self._stream = stream
+                self._device_index = dev_i
+                break
+            except Exception as exc:
+                last_exc = exc
                 self._stream = None
-                return False, friendly_mic_error(exc)
+        if self._stream is None:
+            return False, friendly_mic_error(last_exc or "Could not open microphone")
 
         self._recording = True
         self._started_at = time.monotonic()
@@ -185,15 +274,20 @@ class AudioRecorder:
             if not self._frames:
                 return b"", 0.0, 0.0
             combined = np.concatenate(self._frames, axis=0)
-        duration = combined.size / float(self.sample_rate)
+        combined = _resample_to_16k(combined, self._capture_rate, 16000)
+        duration = combined.size / 16000.0
         peak = float(np.max(np.abs(combined))) if combined.size else 0.0
-        return pcm_to_wav_bytes(combined, self.sample_rate), duration, peak
+        return pcm_to_wav_bytes(combined, 16000, pad_silence_sec=0.25), duration, peak
 
     def stop(self) -> tuple[bytes, float, float]:
-        """Stop recording and return (wav_bytes, duration_sec, peak_amplitude)."""
+        """Stop recording (with 0.18s post-roll so final syllables never clip) and return clean 16 kHz WAV."""
         if self._timeout_timer:
             self._timeout_timer.cancel()
             self._timeout_timer = None
+
+        # Post-roll capture prevents chopping off final syllables ("study" -> "sun", "Yajat" -> "YAJOR")
+        if self._recording and self._stream is not None:
+            time.sleep(0.18)
 
         self._recording = False
         stream = self._stream
@@ -214,9 +308,11 @@ class AudioRecorder:
             return b"", 0.0, 0.0
 
         combined = np.concatenate(frames, axis=0)
-        duration = combined.size / float(self.sample_rate)
+        combined = _resample_to_16k(combined, self._capture_rate, 16000)
+        duration = combined.size / 16000.0
         peak = float(np.max(np.abs(combined))) if combined.size else 0.0
-        return pcm_to_wav_bytes(combined, self.sample_rate), duration, peak
+        # Pad 0.30s leading/trailing silence so VAD & speech models decode first/last consonants cleanly
+        return pcm_to_wav_bytes(combined, 16000, pad_silence_sec=0.30), duration, peak
 
 
 class InputLevelMonitor:
